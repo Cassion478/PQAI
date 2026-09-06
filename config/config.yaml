@@ -1,0 +1,37 @@
+application:
+  name: "PQAI"
+  environment: "development"
+
+database:
+  # Database credentials and host come from environment variables.
+  # Only non-secret settings reside here.
+  pool_size: 5
+  timeout_seconds: 30
+
+embeddings:
+  model_name: "placeholder-embedding-model"
+  dimensions: 1536 # Will be updated based on chosen model
+
+chunking:
+  strategy: "recursive"
+  chunk_size: 1000
+  chunk_overlap: 200
+
+retrieval:
+  top_k: 10
+
+reranking:
+  enabled: false
+  model_name: "placeholder-cross-encoder"
+  top_k: 5
+
+llm:
+  model_name: "placeholder-generation-model"
+  temperature: 0.0
+
+evaluation:
+  dataset_path: "data/eval/placeholder_dataset.json"
+
+logging:
+  level: "INFO" # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

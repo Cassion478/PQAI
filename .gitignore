@@ -1,0 +1,46 @@
+# Virtual Environment
+.venv/
+env/
+venv/
+
+# Environment Variables
+.env
+.env.*
+
+# Python Cache & Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Generated Data
+data/raw/*
+!data/raw/.keep
+data/processed/*
+!data/processed/.keep
+data/eval/*
+!data/eval/.keep
+
+# Logs
+*.log
+logs/
+
+# IDEs / Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS Files
+.DS_Store
+Thumbs.db

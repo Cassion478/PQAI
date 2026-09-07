@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: pqai_postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret_password_here}
+      POSTGRES_DB: ${DB_NAME:-paperquery_db}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pqai_pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  pqai_pg_data:

@@ -1,3 +1,6 @@
 # Configuration & Environment loading
 PyYAML==6.0.2
 python-dotenv==1.0.1
+
+# Database Connectivity
+psycopg[binary]==3.3.5

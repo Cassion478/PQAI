@@ -10,5 +10,13 @@ The primary goal of PaperQuery AI is to build an educational yet production-read
 ## Architecture
 *(Placeholder for future architecture diagrams and components)*
 
+## Local Database Setup
+To run the project locally, you must have Docker installed. We use a containerized PostgreSQL database with the `pgvector` extension.
+
+1. **Configure Environment:** Copy `.env.example` to `.env` and adjust the credentials if necessary.
+2. **Start Database:** Run `docker compose up -d` to start the PostgreSQL container in the background.
+3. **Stop Database:** Run `docker compose down` to stop the database. Data will persist in a Docker volume.
+4. **Verify pgvector:** The `docker-compose.yml` uses the official `pgvector/pgvector:pg16` image.
+
 ## Development Roadmap
 *(Placeholder for the phase-by-phase development roadmap)*

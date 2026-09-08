@@ -9,8 +9,9 @@ database:
   timeout_seconds: 30
 
 embeddings:
-  model_name: "placeholder-embedding-model"
-  dimensions: 1536 # Will be updated based on chosen model
+  model_name: "BAAI/bge-small-en-v1.5"
+  dimensions: 384 # Verified via FastEmbed
+  metric: "cosine"
 
 chunking:
   strategy: "recursive"

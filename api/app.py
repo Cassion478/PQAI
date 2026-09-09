@@ -13,6 +13,7 @@ from ingestion.embedding import EmbeddingService
 from retrieval.vector_search import VectorSearchService, VectorRepository
 from retrieval.keyword_search import KeywordSearchService, KeywordRepository
 from retrieval.hybrid_search import HybridSearchService
+from retrieval.reranker import Reranker
 
 logger = logging.getLogger("api")
 
@@ -42,10 +43,12 @@ async def lifespan(app: FastAPI):
             keyword_service=keyword_service
         )
         
+        reranker = Reranker()
         services["conn"] = conn
         services["vector"] = vector_service
         services["keyword"] = keyword_service
         services["hybrid"] = hybrid_service
+        services["reranker"] = reranker
         
         logger.info("API services initialized successfully.")
         yield
@@ -80,7 +83,26 @@ def health_check():
 def search(request: SearchRequest):
     try:
         results = []
-        if request.mode == RetrievalMode.vector:
+        if request.rerank:
+            if request.mode != RetrievalMode.hybrid:
+                raise ValueError("Reranking is currently only supported with hybrid retrieval mode.")
+            # Fetch a larger pool of candidates
+            raw_results = services["hybrid"].search(request.query, request.top_k * 2)
+            reranked_results = services["reranker"].rerank(raw_results, request.top_k)
+            results = [
+                SearchResultItem(
+                    chunk_id=r.chunk_id,
+                    paper_id=r.paper_id,
+                    content=r.content,
+                    similarity=r.similarity,
+                    fts_rank=r.fts_rank,
+                    rrf_score=r.rrf_score,
+                    vector_rank=r.vector_rank,
+                    keyword_rank=r.keyword_rank,
+                    rerank_score=r.rerank_score
+                ) for r in reranked_results
+            ]
+        elif request.mode == RetrievalMode.vector:
             raw_results = services["vector"].search(request.query, request.top_k)
             results = [
                 SearchResultItem(

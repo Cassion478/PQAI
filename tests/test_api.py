@@ -70,6 +70,35 @@ class TestAPI(unittest.TestCase):
             if len(data["results"]) > 0:
                 self.assertIn("rrf_score", data["results"][0])
 
+    def test_search_hybrid_rerank_valid(self):
+        with TestClient(app) as client:
+            payload = {
+                "query": "approximate nearest neighbor",
+                "mode": "hybrid",
+                "top_k": 4,
+                "rerank": True
+            }
+            response = client.post("/search", json=payload)
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertEqual(data["mode"], "hybrid")
+            if len(data["results"]) > 0:
+                self.assertIn("rerank_score", data["results"][0])
+                self.assertIn("rrf_score", data["results"][0])
+                self.assertIn("similarity", data["results"][0])
+                self.assertIn("fts_rank", data["results"][0])
+
+    def test_rerank_invalid_mode(self):
+        with TestClient(app) as client:
+            payload = {
+                "query": "approximate nearest neighbor",
+                "mode": "vector",
+                "top_k": 4,
+                "rerank": True
+            }
+            response = client.post("/search", json=payload)
+            self.assertEqual(response.status_code, 400) # ValueError -> 400
+
     def test_empty_query_rejected(self):
         with TestClient(app) as client:
             payload = {

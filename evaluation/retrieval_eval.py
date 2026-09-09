@@ -9,6 +9,7 @@ from ingestion.embedding import EmbeddingService
 from retrieval.vector_search import VectorSearchService
 from retrieval.keyword_search import KeywordSearchService
 from retrieval.hybrid_search import HybridSearchService
+from retrieval.reranker import Reranker
 from evaluation.dataset import SYNTHETIC_CORPUS, EVAL_QUERIES, EvalDocument, EvalQuery
 from evaluation.metrics import recall_at_k, precision_at_k, reciprocal_rank, mean_reciprocal_rank
 
@@ -33,6 +34,7 @@ class RetrievalEvaluator:
             vector_service=self.vector_service, 
             keyword_service=self.keyword_service
         )
+        self.reranker = Reranker()
         
         self.paper_id = None
         # Maps doc_id (e.g. "doc-semantic") -> actual Postgres chunk_id UUID
@@ -102,6 +104,9 @@ class RetrievalEvaluator:
                 results = self.keyword_service.search(q.query_text, top_k=top_k)
             elif strategy_name == "hybrid":
                 results = self.hybrid_service.search(q.query_text, top_k=top_k)
+            elif strategy_name == "hybrid+rerank":
+                hybrid_results = self.hybrid_service.search(q.query_text, top_k=top_k * 2) # Fetch more for reranking
+                results = self.reranker.rerank(hybrid_results, top_k=top_k)
             else:
                 raise ValueError(f"Unknown strategy: {strategy_name}")
                 
@@ -136,7 +141,8 @@ class RetrievalEvaluator:
             results = {
                 "Vector": self.evaluate_strategy("vector", EVAL_QUERIES, top_k=10),
                 "Keyword": self.evaluate_strategy("keyword", EVAL_QUERIES, top_k=10),
-                "Hybrid": self.evaluate_strategy("hybrid", EVAL_QUERIES, top_k=10)
+                "Hybrid": self.evaluate_strategy("hybrid", EVAL_QUERIES, top_k=10),
+                "Hybrid+Rerank": self.evaluate_strategy("hybrid+rerank", EVAL_QUERIES, top_k=10)
             }
             return results
         finally:

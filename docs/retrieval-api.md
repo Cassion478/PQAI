@@ -4,6 +4,14 @@ This document describes the Phase 1 — Day 8 Retrieval API, which exposes the e
 
 ## Architecture
 
+The API operates over the existing `VectorSearchService`, `KeywordSearchService`, `HybridSearchService`, and `Reranker`.
+
+**Connection Pooling (Phase 2):**
+The API utilizes `psycopg_pool.ConnectionPool` within its `lifespan` context. This replaces the Phase 1 serialized connection, enabling:
+- True concurrent request handling.
+- Automatic reconnection and fault tolerance (if a connection drops, the pool detects it via `check_connection` and transparently recovers).
+- Dynamic per-request service instantiation where connections are safely checked out and released back to the pool immediately after retrieval.
+
 ```
 Client HTTP Request
       ↓
@@ -129,6 +137,5 @@ No stack traces, credentials, or connection strings are returned to the client.
 
 ## Explicitly Deferred Production Concerns (Limitations)
 
-- **Database Connection Pooling**: The current FastAPI application uses a single, shared `psycopg.Connection` globally. While thread-safe via operation serialization, this limits the API to a throughput of precisely 1 concurrent database query. If the database drops the connection after startup, the API must be restarted. A true connection pool (e.g. `psycopg_pool`) is explicitly deferred to a future performance-hardening phase.
 - **Authentication/Rate Limiting**: The API does not implement authentication, authorization, rate limiting, or streaming.
 - **Model Loading**: The embedding model (BGE-small, ONNX) is initialized once during startup via the FastAPI `lifespan` context. Warm embedding latency is ~10-50ms; cold start (first request) may be ~500ms.

@@ -10,15 +10,17 @@ from config.logger import setup_logger
 
 logger = setup_logger("db_migrate")
 
-def get_connection():
+def get_conn_info():
     load_dotenv()
     db_user = os.getenv("DB_USER", "postgres")
     db_password = os.getenv("DB_PASSWORD", "")
     db_host = os.getenv("DB_HOST", "localhost")
     db_port = os.getenv("DB_PORT", "5432")
     db_name = os.getenv("DB_NAME", "paperquery_db")
-    conn_info = f"dbname={db_name} user={db_user} password={db_password} host={db_host} port={db_port}"
-    return psycopg.connect(conn_info)
+    return f"dbname={db_name} user={db_user} password={db_password} host={db_host} port={db_port}"
+
+def get_connection():
+    return psycopg.connect(get_conn_info())
 
 def run_migrations():
     conn = get_connection()

@@ -139,6 +139,21 @@ class TestAPI(unittest.TestCase):
             response = client.post("/search", json=payload)
             self.assertEqual(response.status_code, 422)
 
+    def test_whitespace_query_rejected(self):
+        with TestClient(app) as client:
+            payload = {
+                "query": "   ",
+                "mode": "hybrid",
+                "top_k": 10
+            }
+            response = client.post("/search", json=payload)
+            self.assertEqual(response.status_code, 400) # Caught by ValueError in service layer
+
+    def test_malformed_json_rejected(self):
+        with TestClient(app) as client:
+            response = client.post("/search", data="not json", headers={"Content-Type": "application/json"})
+            self.assertEqual(response.status_code, 422)
+
     def test_response_schema_structure(self):
         with TestClient(app) as client:
             payload = {

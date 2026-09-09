@@ -58,15 +58,17 @@ Executes a retrieval query using the specified mode.
 {
   "query": "How does HNSW improve vector search?",
   "mode": "hybrid",
-  "top_k": 10
+  "top_k": 10,
+  "rerank": true
 }
 ```
 
-| Field   | Type   | Required | Validation                         |
-|---------|--------|----------|------------------------------------|
-| `query` | string | ✅       | Non-empty (min_length=1)           |
-| `mode`  | enum   | ✅       | `vector`, `keyword`, or `hybrid`   |
-| `top_k` | int    | ✅       | Between 1 and 100 (inclusive)      |
+| Field    | Type   | Required | Validation                         |
+|----------|--------|----------|------------------------------------|
+| `query`  | string | ✅       | Non-empty (min_length=1)           |
+| `mode`   | enum   | ✅       | `vector`, `keyword`, or `hybrid`   |
+| `top_k`  | int    | ❌       | Default: 10, Range: 1–100          |
+| `rerank` | bool   | ❌       | Default: false. Only valid with `hybrid` mode |
 
 **Response:**
 
@@ -83,25 +85,28 @@ Executes a retrieval query using the specified mode.
       "rrf_score": 0.032,
       "vector_rank": 1,
       "keyword_rank": 2,
-      "distance": 0.12,
       "similarity": 0.88,
-      "fts_rank": 0.45
+      "fts_rank": 0.45,
+      "rerank_score": 0.85
     }
   ]
 }
 ```
 
-Fields present in results depend on the retrieval mode:
+Fields present in results depend on the retrieval mode and flags:
 - **vector**: `distance`, `similarity`
 - **keyword**: `fts_rank`
 - **hybrid**: all of the above + `rrf_score`, `vector_rank`, `keyword_rank`
+- **hybrid + rerank**: `similarity`, `fts_rank`, `rrf_score`, `vector_rank`, `keyword_rank`, `rerank_score` (Note: `distance` is dropped)
 
 ## Validation Behavior
 
 - Empty query → `422 Unprocessable Entity`
+- Whitespace-only query → `400 Bad Request`
 - Unknown mode (e.g. `"magic"`) → `422 Unprocessable Entity`
 - `top_k` < 1 or > 100 → `422 Unprocessable Entity`
-- Missing required fields → `422 Unprocessable Entity`
+- `rerank=true` with `mode` other than `hybrid` → `400 Bad Request`
+- Malformed JSON → `422 Unprocessable Entity`
 
 ## Error Handling
 
@@ -122,7 +127,8 @@ No stack traces, credentials, or connection strings are returned to the client.
 - **Secrets**: The API reads from `.env` internally via `python-dotenv`. No credentials appear in responses.
 - **Error messages** are generic at the HTTP boundary — internal exceptions are logged server-side only.
 
-## Notes
+## Explicitly Deferred Production Concerns (Limitations)
 
-- The embedding model (BGE-small, ONNX) is initialized once during startup via the FastAPI `lifespan` context. Warm embedding latency is ~10-50ms; cold start (first request) may be ~500ms.
-- The API does not implement authentication, authorization, rate limiting, or streaming — these are deferred to a future production hardening phase.
+- **Database Connection Pooling**: The current FastAPI application uses a single, shared `psycopg.Connection` globally. While thread-safe via operation serialization, this limits the API to a throughput of precisely 1 concurrent database query. If the database drops the connection after startup, the API must be restarted. A true connection pool (e.g. `psycopg_pool`) is explicitly deferred to a future performance-hardening phase.
+- **Authentication/Rate Limiting**: The API does not implement authentication, authorization, rate limiting, or streaming.
+- **Model Loading**: The embedding model (BGE-small, ONNX) is initialized once during startup via the FastAPI `lifespan` context. Warm embedding latency is ~10-50ms; cold start (first request) may be ~500ms.

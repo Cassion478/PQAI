@@ -21,25 +21,48 @@ def get_connection():
     return psycopg.connect(conn_info)
 
 def run_migrations():
-    migrations_dir = Path(__file__).resolve().parent / "migrations"
-    sql_files = sorted(migrations_dir.glob("*.sql"))
-    
-    if not sql_files:
-        logger.warning("No migration files found.")
-        return
+    conn = get_connection()
+    conn.autocommit = True
 
     try:
-        with get_connection() as conn:
-            with conn.cursor() as cur:
-                for sql_file in sql_files:
-                    logger.info(f"Executing migration: {sql_file.name}")
-                    with open(sql_file, "r", encoding="utf-8") as f:
-                        sql_commands = f.read()
-                    cur.execute(sql_commands)
-                conn.commit()
-                logger.info("All migrations executed successfully.")
+        with conn.cursor() as cur:
+            # Create migration tracking table
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS schema_migrations (
+                    version VARCHAR PRIMARY KEY,
+                    applied_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            # Seed tracking table if database is already initialized (Day 1/2)
+            cur.execute("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'papers')")
+            if cur.fetchone()[0]:
+                cur.execute("INSERT INTO schema_migrations (version) VALUES ('001_initial_schema.sql') ON CONFLICT DO NOTHING")
+
+            # Get applied migrations
+            cur.execute("SELECT version FROM schema_migrations")
+            applied = {row[0] for row in cur.fetchall()}
+
+            migrations_dir = Path(__file__).parent / "migrations"
+            migration_files = sorted(migrations_dir.glob("*.sql"))
+
+            for migration_file in migration_files:
+                if migration_file.name in applied:
+                    continue
+
+                logger.info(f"Executing migration: {migration_file.name}")
+                with open(migration_file, "r", encoding="utf-8") as f:
+                    sql = f.read()
+
+                try:
+                    cur.execute(sql)
+                    cur.execute("INSERT INTO schema_migrations (version) VALUES (%s)", (migration_file.name,))
+                    logger.info(f"Successfully applied {migration_file.name}")
+                except Exception as e:
+                    logger.error(f"Migration failed: {e}")
+                    raise
     except Exception as e:
-        logger.error(f"Migration failed: {e}")
+        logger.error(f"Migration process failed: {e}")
         sys.exit(1)
 
 if __name__ == "__main__":

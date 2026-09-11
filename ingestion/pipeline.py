@@ -28,6 +28,12 @@ class IngestionPipeline:
         """
         start_time = time.time()
         
+        # Check if duplicate BEFORE expensive normalization, chunking, and embedding
+        with self.pool.connection() as conn:
+            repo = IngestionRepository(conn)
+            if repo.arxiv_id_exists(paper.arxiv_id):
+                return True, True, 0, time.time() - start_time
+        
         paper.title = self.normalizer.normalize(paper.title)
         paper.abstract = self.normalizer.normalize(paper.abstract)
         content = paper.content
@@ -49,6 +55,7 @@ class IngestionPipeline:
                 paper_id = repo.insert_paper(paper)
                 
                 if paper_id is None:
+                    # Should be unreachable given the early check, but safe to keep
                     return True, True, 0, time.time() - start_time
                     
                 repo.insert_chunks(

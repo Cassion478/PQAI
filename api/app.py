@@ -1,1 +1,172 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import logging
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, HTTPException
+import psycopg
+from psycopg_pool import ConnectionPool
+
+from api.schemas import SearchRequest, SearchResponse, SearchResultItem, RetrievalMode
+from db.migrate import get_conn_info
+from ingestion.embedding import EmbeddingService
+from retrieval.vector_search import VectorSearchService, VectorRepository
+from retrieval.keyword_search import KeywordSearchService, KeywordRepository
+from retrieval.hybrid_search import HybridSearchService
+from retrieval.reranker import Reranker
+
+logger = logging.getLogger("api")
+
+# Global services initialized on startup
+services = {}
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    try:
+        pool = ConnectionPool(
+            conninfo=get_conn_info(),
+            min_size=2,
+            max_size=10,
+            open=True,
+            check=ConnectionPool.check_connection
+        )
+
+        # Test pool checkout
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+
+        embedding_service = EmbeddingService()
+        reranker = Reranker()
+
+        services["pool"] = pool
+        services["embedding"] = embedding_service
+        services["reranker"] = reranker
+
+        logger.info("API services initialized successfully.")
+        yield
+    finally:
+        # Shutdown
+        if "pool" in services:
+            services["pool"].close()
+        logger.info("API services shut down.")
+
+app = FastAPI(
+    title="PQAI Retrieval API",
+    description="Production API for Vector, Keyword, and Hybrid document retrieval.",
+    lifespan=lifespan
+)
+
+@app.get("/health")
+def health_check():
+    # Verify DB connectivity using the pool
+    try:
+        pool = services.get("pool")
+        if not pool:
+            raise Exception("Database pool not initialized")
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+    except Exception as e:
+        logger.error(f"Health check failed: {e}")
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    return {"status": "ok"}
+
+@app.post("/search", response_model=SearchResponse)
+def search(request: SearchRequest):
+    try:
+        pool = services.get("pool")
+        embedding_service = services.get("embedding")
+        reranker = services.get("reranker")
+
+        # Acquire a database connection for this request
+        with pool.connection() as conn:
+            # We dynamically instantiate the repos and services per-request
+            # to safely inject the borrowed connection.
+            vector_repo = VectorRepository(conn=conn)
+            vector_service = VectorSearchService(embedding_service=embedding_service, repository=vector_repo)
+
+            keyword_repo = KeywordRepository(conn=conn)
+            keyword_service = KeywordSearchService(repository=keyword_repo)
+
+            hybrid_service = HybridSearchService(
+                vector_service=vector_service,
+                keyword_service=keyword_service
+            )
+
+            results = []
+            if request.rerank:
+                if request.mode != RetrievalMode.hybrid:
+                    raise ValueError("Reranking is currently only supported with hybrid retrieval mode.")
+                # Fetch a larger pool of candidates
+                raw_results = hybrid_service.search(request.query, request.top_k * 2)
+                reranked_results = reranker.rerank(raw_results, request.top_k)
+                results = [
+                    SearchResultItem(
+                        chunk_id=r.chunk_id,
+                        paper_id=r.paper_id,
+                        content=r.content,
+                        similarity=r.similarity,
+                        fts_rank=r.fts_rank,
+                        rrf_score=r.rrf_score,
+                        vector_rank=r.vector_rank,
+                        keyword_rank=r.keyword_rank,
+                        rerank_score=r.rerank_score
+                    ) for r in reranked_results
+                ]
+            elif request.mode == RetrievalMode.vector:
+                raw_results = vector_service.search(request.query, request.top_k)
+                results = [
+                    SearchResultItem(
+                        chunk_id=r.chunk_id,
+                        paper_id=r.paper_id,
+                        content=r.content,
+                        distance=r.distance,
+                        similarity=r.similarity
+                    ) for r in raw_results
+                ]
+            elif request.mode == RetrievalMode.keyword:
+                raw_results = keyword_service.search(request.query, request.top_k)
+                results = [
+                    SearchResultItem(
+                        chunk_id=r.chunk_id,
+                        paper_id=r.paper_id,
+                        content=r.content,
+                        fts_rank=r.fts_rank
+                    ) for r in raw_results
+                ]
+            elif request.mode == RetrievalMode.hybrid:
+                raw_results = hybrid_service.search(request.query, request.top_k)
+                results = [
+                    SearchResultItem(
+                        chunk_id=r.chunk_id,
+                        paper_id=r.paper_id,
+                        content=r.content,
+                        distance=r.distance,
+                        similarity=r.similarity,
+                        fts_rank=r.fts_rank,
+                        rrf_score=r.rrf_score,
+                        vector_rank=r.vector_rank,
+                        keyword_rank=r.keyword_rank
+                    ) for r in raw_results
+                ]
+
+            return SearchResponse(
+                query=request.query,
+                mode=request.mode,
+                result_count=len(results),
+                results=results
+            )
+    except psycopg.Error as e:
+        logger.error(f"Database error during search: {e}")
+        raise HTTPException(status_code=500, detail="Internal database error")
+    except ValueError as e:
+        # e.g., missing top_k or bad inputs passed past pydantic
+        logger.warning(f"Validation error: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Unexpected error during search: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")

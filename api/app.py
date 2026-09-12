@@ -14,6 +14,7 @@ from ingestion.embedding import EmbeddingService
 from retrieval.vector_search import VectorSearchService, VectorRepository
 from retrieval.keyword_search import KeywordSearchService, KeywordRepository
 from retrieval.hybrid_search import HybridSearchService
+from retrieval.sibling_expansion import SiblingExpansionHybridSearchService
 from retrieval.reranker import Reranker
 from retrieval.cross_encoder import CrossEncoderService
 
@@ -94,18 +95,29 @@ def search(request: SearchRequest):
             keyword_repo = KeywordRepository(conn=conn)
             keyword_service = KeywordSearchService(repository=keyword_repo)
 
+            # M5: Use paper-level sibling expansion to improve first-stage recall.
+            # For plain hybrid queries, use the standard service (no sibling overhead).
+            # For reranked queries, use sibling expansion so the Cross-Encoder sees all
+            # chunks of retrieved papers and can pick the most relevant one.
             hybrid_service = HybridSearchService(
                 vector_service=vector_service,
                 keyword_service=keyword_service
+            )
+            sibling_hybrid_service = SiblingExpansionHybridSearchService(
+                conn=conn,
+                vector_service=vector_service,
+                keyword_service=keyword_service,
             )
 
             results = []
             if request.rerank:
                 if request.mode != RetrievalMode.hybrid:
                     raise ValueError("Reranking is currently only supported with hybrid retrieval mode.")
-                # Fetch a larger pool of candidates
+                # Fetch a larger pool of candidates with paper-level sibling expansion (M5).
+                # sibling_hybrid_service ensures all chunks of retrieved papers are present
+                # so the Cross-Encoder can rank the most relevant sibling to the top.
                 candidate_k = min(request.top_k * 4, 50)
-                raw_results = hybrid_service.search(request.query, candidate_k)
+                raw_results = sibling_hybrid_service.search(request.query, candidate_k)
                 reranked_results = reranker.rerank(request.query, raw_results, request.top_k)
                 results = [
                     SearchResultItem(

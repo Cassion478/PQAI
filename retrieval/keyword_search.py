@@ -27,8 +27,8 @@ class KeywordRepository:
         Executes a native PostgreSQL Full-Text Search using websearch_to_tsquery
         and ts_rank_cd for Cover Density ranking.
         """
-        if not isinstance(top_k, int) or top_k <= 0 or top_k > 100:
-            raise ValueError(f"Invalid top_k: {top_k}. Must be between 1 and 100.")
+        if not isinstance(top_k, int) or top_k <= 0 or top_k > 1000:
+            raise ValueError(f"Invalid top_k: {top_k}. Must be between 1 and 1000.")
             
         results = []
         with self.conn.cursor() as cur:

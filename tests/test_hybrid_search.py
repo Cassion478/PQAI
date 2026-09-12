@@ -134,3 +134,80 @@ class TestHybridSearch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestSiblingExpansionHybridSearch(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.conn = get_connection()
+        cls.conn.autocommit = True
+
+        cls.embedding_service = EmbeddingService()
+        cls.vector_repo = VectorRepository(conn=cls.conn)
+        cls.vector_service = VectorSearchService(embedding_service=cls.embedding_service, repository=cls.vector_repo)
+
+        cls.keyword_repo = KeywordRepository(conn=cls.conn)
+        cls.keyword_service = KeywordSearchService(repository=cls.keyword_repo)
+
+        from retrieval.sibling_expansion import SiblingExpansionHybridSearchService
+        cls.sibling_service = SiblingExpansionHybridSearchService(
+            conn=cls.conn,
+            vector_service=cls.vector_service,
+            keyword_service=cls.keyword_service,
+            rrf_k=60
+        )
+
+        meta = cls.embedding_service.get_metadata()
+        model = meta['embedding_model']
+        version = meta['model_version']
+        dim = meta['dimensions']
+
+        with cls.conn.cursor() as cur:
+            cur.execute("INSERT INTO papers (arxiv_id, title, abstract) VALUES ('sibling-test', 'Sibling Expansion', 'Testing') RETURNING id")
+            cls.paper_id = cur.fetchone()[0]
+
+            chunks = [
+                # Chunk 0: High semantic relevance
+                (cls.paper_id, 0, "This is the highly relevant abstract for the query about widgets.", "test"),
+                # Chunk 1: Invisible to keyword and vector
+                (cls.paper_id, 1, "This is continuation text that does not mention the w-word.", "test"),
+            ]
+
+            cls.chunk_ids = []
+            texts = []
+            for item in chunks:
+                cur.execute("INSERT INTO chunks (paper_id, chunk_index, content, chunking_strategy) VALUES (%s, %s, %s, %s) RETURNING id", item)
+                cls.chunk_ids.append(str(cur.fetchone()[0]))
+                texts.append(item[2])
+
+            vectors = cls.embedding_service.embed_batch(texts)
+            for cid, vec in zip(cls.chunk_ids, vectors):
+                cur.execute("""
+                    INSERT INTO chunk_embeddings (chunk_id, embedding_model, model_version, dimensions, embedding)
+                    VALUES (%s, %s, %s, %s, %s)
+                """, (cid, model, version, dim, str(vec)))
+
+    @classmethod
+    def tearDownClass(cls):
+        with cls.conn.cursor() as cur:
+            cur.execute("DELETE FROM papers WHERE id = %s", (cls.paper_id,))
+        cls.conn.close()
+
+    def test_sibling_expansion_brings_in_orphans(self):
+        query = "highly relevant widget abstract"
+        results = self.sibling_service.search(query, top_k=100)
+        my_results = [r for r in results if r.chunk_id in self.chunk_ids]
+
+        self.assertEqual(len(my_results), 2, "Both chunks should be returned even if chunk 1 was a poor match")
+        
+        chunk_0_result = next(r for r in my_results if r.chunk_id == self.chunk_ids[0])
+        chunk_1_result = next(r for r in my_results if r.chunk_id == self.chunk_ids[1])
+        
+        self.assertGreater(chunk_0_result.rrf_score, chunk_1_result.rrf_score, "Chunk 0 should score higher as the true match")
+        
+        # Test penalty factor (0.9)
+        expected_sibling_score = chunk_0_result.rrf_score * 0.9
+        self.assertAlmostEqual(chunk_1_result.rrf_score, expected_sibling_score, places=5)
+
+if __name__ == "__main__":
+    unittest.main()
+

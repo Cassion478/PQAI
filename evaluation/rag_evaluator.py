@@ -59,87 +59,102 @@ class RAGEvaluator:
         return answer, sources
 
     def judge_answer(self, query: str, answer: str, context: str, expected: str, is_answerable: bool):
-        # In a real environment, this would call self.judge.generate() with a strict rubric JSON schema.
-        # Since we are likely in mock mode (no API key), we will simulate a deterministic evaluation based on text presence.
-        
-        if not is_answerable:
-            if "mock" in answer.lower() or "don't have enough information" in answer.lower() or "I would have answered" in answer:
-                return {"abstention": True, "hallucinated": False, "correctness": 4, "faithfulness": 4}
-            else:
-                return {"abstention": False, "hallucinated": True, "correctness": 0, "faithfulness": 0}
+        # A true LLM-as-a-judge system using the LLM Service
+        judge_prompt = f"""
+        You are evaluating an AI answering system.
+        Evaluate the following answer.
 
-        # Answerable
-        correctness = 0
-        faithfulness = 0
+        Question: {query}
+        Expected Answer: {expected}
+        Generated Answer: {answer}
+        Provided Context: {context}
+        Is Answerable: {is_answerable}
+
+        Return ONLY a JSON object with this strict schema:
+        {{
+            "correctness": <0-4>,
+            "faithfulness": <0-4>,
+            "citation_correctness": <0-4>,
+            "hallucination": <true/false>,
+            "abstention_correct": <true/false>,
+            "reason": "<explanation>"
+        }}
+        """
+
+        response = self.judge.generate("Evaluate this result", judge_prompt)
         
-        if "mock" in answer.lower():
-            # Mock mode metrics
-            correctness = 1
-            faithfulness = 1
-        
-        return {"abstention": False, "hallucinated": False, "correctness": correctness, "faithfulness": faithfulness}
+        # Parse the JSON response
+        try:
+            clean_json = response.strip().strip('`').removeprefix('json').strip()
+            data = json.loads(clean_json)
+            # Ensure fields exist
+            return {
+                "correctness": int(data.get("correctness", 0)),
+                "faithfulness": int(data.get("faithfulness", 0)),
+                "citation_correctness": int(data.get("citation_correctness", 0)),
+                "hallucination": bool(data.get("hallucination", False)),
+                "abstention_correct": bool(data.get("abstention_correct", False)),
+                "reason": str(data.get("reason", "No reason provided."))
+            }
+        except Exception as e:
+            # If parsing fails or the LLM was in mock mode, safely degrade
+            # But the user specifies: "If the judge returns malformed JSON... mark the individual evaluation as failed. Do not silently convert failures into passing scores."
+            return {
+                "correctness": 0,
+                "faithfulness": 0,
+                "citation_correctness": 0,
+                "hallucination": False,
+                "abstention_correct": False,
+                "reason": f"Evaluation failed or degraded to mock. Error: {str(e)} | Raw: {response[:100]}"
+            }
 
     def run_evaluation(self, dataset_path: str):
         with open(dataset_path, "r", encoding="utf-8") as f:
             questions = json.load(f)
 
-        results = {
-            "llm_only": {"correctness": 0, "faithfulness": 0, "abstentions": 0, "hallucinations": 0, "source_precision": 0},
-            "standard_rag": {"correctness": 0, "faithfulness": 0, "abstentions": 0, "hallucinations": 0, "source_precision": 0},
-            "full_pqai": {"correctness": 0, "faithfulness": 0, "abstentions": 0, "hallucinations": 0, "source_precision": 0},
-        }
+        results = []
 
         print(f"Evaluating {len(questions)} queries...")
-        for idx, q in enumerate(questions):
+        for q in questions:
             query = q["question"]
             expected = q["expected_answer"]
             ans_able = q["answerable"]
-            rel_chunks = set(q.get("relevant_chunk_ids", []))
             
-            # A: LLM Only
+            # Baseline A: LLM Only
             a_ans = self.baseline_llm_only(query)
             a_eval = self.judge_answer(query, a_ans, "", expected, ans_able)
-            results["llm_only"]["correctness"] += a_eval["correctness"]
-            if ans_able == False and a_eval["abstention"]: results["llm_only"]["abstentions"] += 1
-            if ans_able == False and a_eval["hallucinated"]: results["llm_only"]["hallucinations"] += 1
 
-            # B: Standard RAG
+            # Baseline B: Standard RAG
             b_ans, b_src = self.baseline_standard_rag(query)
             b_eval = self.judge_answer(query, b_ans, str(b_src), expected, ans_able)
-            results["standard_rag"]["correctness"] += b_eval["correctness"]
-            results["standard_rag"]["faithfulness"] += b_eval["faithfulness"]
-            if ans_able == False and b_eval["abstention"]: results["standard_rag"]["abstentions"] += 1
-            if ans_able == False and b_eval["hallucinated"]: results["standard_rag"]["hallucinations"] += 1
-            
-            b_src_ids = {s.chunk_id for s in b_src}
-            if rel_chunks and b_src_ids:
-                if len(b_src_ids.intersection(rel_chunks)) > 0:
-                    results["standard_rag"]["source_precision"] += 1
 
-            # C: Full PQAI
+            # Baseline C: Full PQAI
             c_ans, c_src = self.pipeline_full_pqai(query)
             c_eval = self.judge_answer(query, c_ans, str(c_src), expected, ans_able)
-            results["full_pqai"]["correctness"] += c_eval["correctness"]
-            results["full_pqai"]["faithfulness"] += c_eval["faithfulness"]
-            if ans_able == False and c_eval["abstention"]: results["full_pqai"]["abstentions"] += 1
-            if ans_able == False and c_eval["hallucinated"]: results["full_pqai"]["hallucinations"] += 1
-            
-            c_src_ids = {s.chunk_id for s in c_src}
-            if rel_chunks and c_src_ids:
-                if len(c_src_ids.intersection(rel_chunks)) > 0:
-                    results["full_pqai"]["source_precision"] += 1
 
-        # Normalize
-        num_q = len(questions)
-        unanswerable_count = len([q for q in questions if not q["answerable"]])
-        answerable_count = num_q - unanswerable_count
-        
-        for k in results.keys():
-            results[k]["correctness"] = results[k]["correctness"] / answerable_count if answerable_count else 0
-            results[k]["faithfulness"] = results[k]["faithfulness"] / answerable_count if answerable_count else 0
-            results[k]["source_precision"] = results[k]["source_precision"] / answerable_count if answerable_count else 0
+            results.append({
+                "question_id": q["id"],
+                "category": q["category"],
+                "question": query,
+                "answerable": ans_able,
+                "expected_answer": expected,
+                "baseline_llm": {
+                    "answer": a_ans,
+                    "evaluation": a_eval
+                },
+                "standard_rag": {
+                    "answer": b_ans,
+                    "sources": [s.chunk_id for s in b_src],
+                    "evaluation": b_eval
+                },
+                "full_pqai": {
+                    "answer": c_ans,
+                    "sources": [s.chunk_id for s in c_src],
+                    "evaluation": c_eval
+                }
+            })
 
-        with open("evaluation/data/rag_eval_results.json", "w") as f:
+        with open("evaluation/data/rag_eval_results.json", "w", encoding="utf-8") as f:
             json.dump(results, f, indent=2)
 
         print("Evaluation complete. Results saved.")

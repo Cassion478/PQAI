@@ -22,9 +22,9 @@ class TestKeywordSearch(unittest.TestCase):
             
             chunks = [
                 (cls.paper_id, 0, "The quick brown fox jumps over the lazy dog.", "test"),
-                (cls.paper_id, 1, "PostgreSQL features excellent full-text search capabilities using tsvector and GIN.", "test"),
+                (cls.paper_id, 1, "PostgreSQL features excellent full-text xyzzsearch capabilities using tsvector and GIN.", "test"),
                 (cls.paper_id, 2, "A completely unrelated document discussing culinary techniques for baking bread.", "test"),
-                (cls.paper_id, 3, "Another document about searching, but focusing on heuristic algorithms.", "test"),
+                (cls.paper_id, 3, "Another document about xyzzsearching, but focusing on heuristic algorithms.", "test"),
                 (cls.paper_id, 4, "UniqueTermXYZ is a highly distinctive token.", "test")
             ]
             
@@ -57,15 +57,15 @@ class TestKeywordSearch(unittest.TestCase):
         self.assertGreater(results[0].fts_rank, 0.0)
 
     def test_multiple_terms(self):
-        # Should match chunk 1 ("PostgreSQL", "search", "tsvector")
-        results = self.search_service.search("PostgreSQL tsvector search", top_k=5)
+        # Should match chunk 1 ("PostgreSQL", "xyzzsearch", "tsvector")
+        results = self.search_service.search("PostgreSQL tsvector xyzzsearch", top_k=5)
         self.assertEqual(len(results), 1)
         self.assertIn("GIN", results[0].content)
 
     def test_ranking_order(self):
-        # Both chunks 1 and 3 contain the root of "search", but chunk 1 has it closer/more relevant context to "PostgreSQL"
-        # Let's search for "search" - should return both.
-        results = self.search_service.search("search", top_k=5)
+        # Both chunks 1 and 3 contain the root of "xyzzsearch", but chunk 1 has it closer/more relevant context to "PostgreSQL"
+        # Let's search for "xyzzsearch" - should return both.
+        results = self.search_service.search("xyzzsearch", top_k=5)
         self.assertEqual(len(results), 2)
         
         # Test they are correctly ordered by rank descending

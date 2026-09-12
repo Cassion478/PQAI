@@ -1,36 +1,11 @@
 import sys
 import unittest
+from unittest.mock import MagicMock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from retrieval.hybrid_search import HybridResult
-from retrieval.reranker import Reranker, RerankResult, _min_max_normalise
-
-
-class TestMinMaxNormalise(unittest.TestCase):
-    def test_normal_case(self):
-        result = _min_max_normalise([0.0, 0.5, 1.0])
-        self.assertAlmostEqual(result[0], 0.0)
-        self.assertAlmostEqual(result[1], 0.5)
-        self.assertAlmostEqual(result[2], 1.0)
-
-    def test_all_same_value(self):
-        # Range == 0: every present value maps to 1.0
-        result = _min_max_normalise([0.5, 0.5, 0.5])
-        self.assertEqual(result, [1.0, 1.0, 1.0])
-
-    def test_with_none_values(self):
-        result = _min_max_normalise([None, 0.0, 1.0])
-        self.assertAlmostEqual(result[0], 0.0)   # None → 0
-        self.assertAlmostEqual(result[1], 0.0)
-        self.assertAlmostEqual(result[2], 1.0)
-
-    def test_all_none(self):
-        result = _min_max_normalise([None, None])
-        self.assertEqual(result, [0.0, 0.0])
-
-    def test_empty(self):
-        self.assertEqual(_min_max_normalise([]), [])
+from retrieval.reranker import Reranker, RerankResult
 
 
 def _make_hybrid(chunk_id, similarity=None, fts_rank=None, rrf_score=0.0,
@@ -44,94 +19,89 @@ def _make_hybrid(chunk_id, similarity=None, fts_rank=None, rrf_score=0.0,
 
 class TestReranker(unittest.TestCase):
     def setUp(self):
-        self.reranker = Reranker(alpha=0.5, beta=0.2, gamma=0.3)
+        self.mock_cross_encoder = MagicMock()
+        self.reranker = Reranker(cross_encoder_service=self.mock_cross_encoder, max_candidates=100)
 
     def test_empty_candidates(self):
-        results = self.reranker.rerank([], top_k=5)
+        results = self.reranker.rerank("query", [], top_k=5)
         self.assertEqual(results, [])
+        self.mock_cross_encoder.score_pairs.assert_not_called()
 
     def test_single_candidate(self):
+        self.mock_cross_encoder.score_pairs.return_value = [5.5]
         cands = [_make_hybrid("A", similarity=0.9, rrf_score=0.016)]
-        results = self.reranker.rerank(cands, top_k=1)
+        
+        results = self.reranker.rerank("query", cands, top_k=1)
+        
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0].chunk_id, "A")
+        self.assertEqual(results[0].rerank_score, 5.5)
 
     def test_metadata_preserved(self):
+        self.mock_cross_encoder.score_pairs.return_value = [10.0]
         cands = [_make_hybrid("A", similarity=0.8, fts_rank=0.5, rrf_score=0.016,
                                vector_rank=1, keyword_rank=2)]
-        result = self.reranker.rerank(cands, top_k=1)[0]
+                               
+        result = self.reranker.rerank("query", cands, top_k=1)[0]
+        
         self.assertAlmostEqual(result.similarity, 0.8)
         self.assertAlmostEqual(result.fts_rank, 0.5)
         self.assertAlmostEqual(result.rrf_score, 0.016)
         self.assertEqual(result.vector_rank, 1)
         self.assertEqual(result.keyword_rank, 2)
+        self.assertEqual(result.rerank_score, 10.0)
 
     def test_top_k_truncation(self):
-        cands = [_make_hybrid(f"c{i}", similarity=float(i)/10, rrf_score=0.01) for i in range(5)]
-        results = self.reranker.rerank(cands, top_k=3)
+        self.mock_cross_encoder.score_pairs.return_value = [1.0, 2.0, 3.0, 4.0, 5.0]
+        cands = [_make_hybrid(f"c{i}") for i in range(5)]
+        
+        results = self.reranker.rerank("query", cands, top_k=3)
+        
         self.assertEqual(len(results), 3)
+        # 5.0 was highest, corresponds to c4
+        self.assertEqual(results[0].chunk_id, "c4")
+        self.assertEqual(results[1].chunk_id, "c3")
+        self.assertEqual(results[2].chunk_id, "c2")
 
     def test_deterministic_tie_breaking(self):
-        # Two candidates with identical signals → chunk_id breaks tie
+        # Two candidates with identical scores -> chunk_id breaks tie ascending
+        self.mock_cross_encoder.score_pairs.return_value = [5.0, 5.0]
         cands = [
-            _make_hybrid("z-chunk", similarity=0.5, rrf_score=0.01),
-            _make_hybrid("a-chunk", similarity=0.5, rrf_score=0.01),
+            _make_hybrid("z-chunk"),
+            _make_hybrid("a-chunk"),
         ]
-        results = self.reranker.rerank(cands, top_k=2)
+        
+        results = self.reranker.rerank("query", cands, top_k=2)
+        
         self.assertEqual(results[0].chunk_id, "a-chunk")
         self.assertEqual(results[1].chunk_id, "z-chunk")
 
-    def test_mathematically_expected_ranking(self):
-        """
-        Vector-strong chunk should outscore keyword-strong chunk when alpha > beta.
-        alpha=0.5, beta=0.2, gamma=0.3
-        After normalisation of a 2-element pool the values are 0.0 and 1.0.
-        Chunk A: norm_sim=1.0, norm_fts=0.0, norm_rrf=1.0 → 0.5+0+0.3 = 0.8
-        Chunk B: norm_sim=0.0, norm_fts=1.0, norm_rrf=0.0 → 0+0.2+0  = 0.2
-        """
-        cands = [
-            _make_hybrid("B", similarity=0.1, fts_rank=0.9, rrf_score=0.010),
-            _make_hybrid("A", similarity=0.9, fts_rank=0.1, rrf_score=0.016),
-        ]
-        results = self.reranker.rerank(cands, top_k=2)
-        self.assertEqual(results[0].chunk_id, "A")
-        self.assertEqual(results[1].chunk_id, "B")
-        self.assertAlmostEqual(results[0].rerank_score, 0.8, places=5)
-        self.assertAlmostEqual(results[1].rerank_score, 0.2, places=5)
-
-    def test_vector_only_candidate_no_fts(self):
-        cands = [
-            _make_hybrid("vec", similarity=0.9, fts_rank=None, rrf_score=0.016),
-            _make_hybrid("kw",  similarity=None, fts_rank=0.6, rrf_score=0.010),
-        ]
-        results = self.reranker.rerank(cands, top_k=2)
-        # Both must return without errors, and have valid rerank_scores
-        self.assertEqual(len(results), 2)
-        for r in results:
-            self.assertIsInstance(r.rerank_score, float)
-
     def test_invalid_top_k(self):
-        cands = [_make_hybrid("A", similarity=0.5, rrf_score=0.01)]
+        cands = [_make_hybrid("A")]
         with self.assertRaises(ValueError):
-            self.reranker.rerank(cands, top_k=0)
+            self.reranker.rerank("query", cands, top_k=0)
         with self.assertRaises(ValueError):
-            self.reranker.rerank(cands, top_k=101)
+            self.reranker.rerank("query", cands, top_k=101)
 
     def test_invalid_config(self):
         with self.assertRaises(ValueError):
-            Reranker(alpha=1.5)
+            Reranker(self.mock_cross_encoder, max_candidates=0)
         with self.assertRaises(ValueError):
-            Reranker(max_candidates=0)
-        with self.assertRaises(ValueError):
-            Reranker(max_candidates=501)
+            Reranker(self.mock_cross_encoder, max_candidates=501)
 
     def test_max_candidates_dos_guard(self):
-        cands = [_make_hybrid(f"c{i}", similarity=float(i)/300, rrf_score=0.01)
-                 for i in range(300)]
-        reranker = Reranker(max_candidates=50)
-        # Should not raise; silently caps at 50
-        results = reranker.rerank(cands, top_k=10)
+        cands = [_make_hybrid(f"c{i}") for i in range(300)]
+        self.mock_cross_encoder.score_pairs.return_value = [1.0] * 50
+        
+        reranker = Reranker(self.mock_cross_encoder, max_candidates=50)
+        
+        # Should not raise; silently caps at 50 BEFORE sending to cross-encoder
+        results = reranker.rerank("query", cands, top_k=10)
+        
         self.assertEqual(len(results), 10)
+        # Should only send 50 pairs
+        args = self.mock_cross_encoder.score_pairs.call_args[0]
+        self.assertEqual(len(args[1]), 50)
 
 
 if __name__ == "__main__":

@@ -35,5 +35,235 @@
         ],
         "category": "Biometrics / Security",
         "difficulty": "method-focused"
+    },
+    {
+        "query_id": "eval_cv_1_indic_language",
+        "query_text": "What architectures are effective for offline extraction of regional Indic text from natural scene images?",
+        "relevant_chunk_ids": [
+            "87d7f153-142b-46ee-9977-fa2eda4a2846",
+            "31457229-9ad7-4ed5-8b7a-8c535a28fd54"
+        ],
+        "category": "cs.CV",
+        "difficulty": "medium",
+        "rationale": "Directly targets the paper on extracting Indic regional language using CNN and LSTM models."
+    },
+    {
+        "query_id": "eval_cv_2_vqa_relevance",
+        "query_text": "How can systems determine if a question is actually relevant to the provided image before attempting to answer it?",
+        "relevant_chunk_ids": [
+            "20d54ba6-7b17-4969-9df4-7be61019f8cd",
+            "46f44acd-b2d3-4fd7-a88c-c81e740ec3db"
+        ],
+        "category": "cs.CV",
+        "difficulty": "conceptual",
+        "rationale": "Explores question relevance for open-ended Visual Question Answering systems."
+    },
+    {
+        "query_id": "eval_cv_3_vlm_domain_generalization",
+        "query_text": "Which fine-tuning strategies help vision-language models like CLIP maintain robustness when adapting to new domains?",
+        "relevant_chunk_ids": [
+            "d1eadefb-287c-47e7-aa8f-950a14c9ef4c",
+            "0fba4335-c16e-46b0-a9e5-a79f62b8dd12"
+        ],
+        "category": "cs.CV",
+        "difficulty": "difficult",
+        "rationale": "Targets robust fine-tuning of vision-language models (CLIP) for domain generalization."
+    },
+    {
+        "query_id": "eval_ro_1_multisensory_llm",
+        "query_text": "How can embodied language models incorporate auditory and tactile feedback to interact with 3D environments?",
+        "relevant_chunk_ids": [
+            "13f9e3d1-cd0d-42c7-8920-47aaf2f6d0c8",
+            "df84a310-b5c4-4a0e-97d2-220619546cc0"
+        ],
+        "category": "cs.RO",
+        "difficulty": "difficult",
+        "rationale": "Matches the MultiPLY embodied language model that uses multisensory observations."
+    },
+    {
+        "query_id": "eval_ro_2_language_to_trajectory",
+        "query_text": "What approaches allow robotic trajectories to be generated directly from human language instructions without task-specific priors?",
+        "relevant_chunk_ids": [
+            "e318f00d-803b-41ee-b1f7-260e4539114f",
+            "6d729fcd-f710-44f9-a664-1b3f78add7e3"
+        ],
+        "category": "cs.RO",
+        "difficulty": "medium",
+        "rationale": "Targets LATTE which transforms language directly to trajectories using a transformer decoder."
+    },
+    {
+        "query_id": "eval_ro_3_lidar_resolution",
+        "query_text": "Is it possible to train object detectors for low-resolution LiDAR using annotations collected from higher-resolution sensors?",
+        "relevant_chunk_ids": [
+            "20009602-9c2d-475c-b781-eacfeb82afe4",
+            "4432999f-270e-4477-a862-f0c7639dae75"
+        ],
+        "category": "cs.RO",
+        "difficulty": "easy",
+        "rationale": "Targets the paper on training fast object detectors for LiDAR using labeled data from higher-resolution sensors."
+    },
+    {
+        "query_id": "eval_ml_1_expected_accuracy",
+        "query_text": "Can the negative expected accuracy serve as a viable loss function alternative to cross-entropy despite optimization challenges?",
+        "relevant_chunk_ids": [
+            "aa725640-65a1-48dd-b702-3b85f4a03134"
+        ],
+        "category": "stat.ML",
+        "difficulty": "medium",
+        "rationale": "Directly targets the 'On Expected Accuracy' paper proposing alternative loss functions."
+    },
+    {
+        "query_id": "eval_ml_2_pricing_fairness",
+        "query_text": "How do fairness constraints affect the Triple Bottom Line when personalizing prices for beneficial goods like vaccines?",
+        "relevant_chunk_ids": [
+            "4cc13b6e-a51f-4ae9-b8e5-7949265355b0",
+            "c2ea230b-0948-4dd7-89a8-628dd26e6a81"
+        ],
+        "category": "stat.ML",
+        "difficulty": "difficult",
+        "rationale": "Focuses on the Triple Bottom Line in personalized pricing for positive externality goods."
+    },
+    {
+        "query_id": "eval_ml_3_admm_automl",
+        "query_text": "What mathematical optimization frameworks are suitable for handling the mixed-integer continuous variables found in AutoML pipeline configuration?",
+        "relevant_chunk_ids": [
+            "d4aecd45-6963-4589-9bca-2b61a040ac96",
+            "b165f526-56cf-42ab-9b83-d62f53a6e823"
+        ],
+        "category": "stat.ML",
+        "difficulty": "medium",
+        "rationale": "Targets the ADMM based framework for AutoML."
+    },
+    {
+        "query_id": "eval_ml_4_sparseout",
+        "query_text": "What regularization methods can explicitly control activation sparsity better than traditional dropout?",
+        "relevant_chunk_ids": [
+            "a05dc229-5484-4a7b-aac9-1e19d797e5d8",
+            "e4e8c207-6a35-4cd7-ad8a-6f107b616748"
+        ],
+        "category": "stat.ML",
+        "difficulty": "easy",
+        "rationale": "Targets Sparseout, a dropout variant controlling sparsity."
+    },
+    {
+        "query_id": "eval_lg_1_opioid_subgroups",
+        "query_text": "How can interpretable subgroup discovery be used to estimate treatment effects for formulating opioid prescribing guidelines?",
+        "relevant_chunk_ids": [
+            "8d296f77-01c3-4b07-a6d1-eb18fe7ec653"
+        ],
+        "category": "cs.LG",
+        "difficulty": "easy",
+        "rationale": "Targets the paper on opioid prescribing guidelines via subgroup discovery."
+    },
+    {
+        "query_id": "eval_lg_2_video_social_reasoning",
+        "query_text": "Can compositional attention architectures improve the ability of models to reason about social interactions in video data?",
+        "relevant_chunk_ids": [
+            "7f734790-fd65-41a6-a1be-ff0792a66f57"
+        ],
+        "category": "cs.LG",
+        "difficulty": "medium",
+        "rationale": "Targets the paper extending compositional attention networks for social reasoning in videos."
+    },
+    {
+        "query_id": "eval_ai_1_vqa_bias",
+        "query_text": "How can vision-language models mitigate dataset bias in multiple-choice question answering tasks?",
+        "relevant_chunk_ids": [
+            "036bfb08-c7eb-4cc5-a16a-d3c184654256"
+        ],
+        "category": "cs.AI",
+        "difficulty": "medium",
+        "rationale": "Targets bias mitigation in multiple-choice VQA."
+    },
+    {
+        "query_id": "eval_ai_2_tangram_reasoning",
+        "query_text": "What resources exist for studying human and machine abstract visual reasoning using tangram shapes?",
+        "relevant_chunk_ids": [
+            "ad42f4b5-ba8d-41a4-8d8a-a98399f15f55"
+        ],
+        "category": "cs.AI",
+        "difficulty": "easy",
+        "rationale": "Directly references the KiloGram tangram shapes resource."
+    },
+    {
+        "query_id": "eval_ai_3_efficient_benchmarking",
+        "query_text": "How can language model evaluation benchmarks be made more computationally efficient while maintaining versatility?",
+        "relevant_chunk_ids": [
+            "1f666dfc-c170-4553-ac7c-8f058b73c544"
+        ],
+        "category": "cs.AI",
+        "difficulty": "conceptual",
+        "rationale": "Focuses on efficient benchmarking of versatile language models."
+    },
+    {
+        "query_id": "eval_cl_1_clevr_dialog",
+        "query_text": "What diagnostic datasets exist for evaluating multi-round reasoning in visual dialog systems?",
+        "relevant_chunk_ids": [
+            "b7e114cb-fe66-4537-a255-1518549d52c1"
+        ],
+        "category": "cs.CL",
+        "difficulty": "easy",
+        "rationale": "Directly targets the CLEVR-Dialog dataset."
+    },
+    {
+        "query_id": "eval_cl_2_doc_expansion",
+        "query_text": "How can neural document expansion approaches improve ad-hoc information retrieval?",
+        "relevant_chunk_ids": [
+            "e7bbc0e6-82d4-43e4-9854-e5013291f88e"
+        ],
+        "category": "cs.CL",
+        "difficulty": "medium",
+        "rationale": "Targets neural document expansion for IR."
+    },
+    {
+        "query_id": "eval_cv_4_videocon",
+        "query_text": "How can contrast captions be used to improve robust video-language alignment?",
+        "relevant_chunk_ids": [
+            "35224e51-9f26-4cd2-b007-2d1f7cb67f01"
+        ],
+        "category": "cs.CV",
+        "difficulty": "medium",
+        "rationale": "References VideoCon and contrast captions."
+    },
+    {
+        "query_id": "eval_cv_5_kidney_disease",
+        "query_text": "Can deep neural networks be effectively utilized for the prediction of Chronic Kidney Disease?",
+        "relevant_chunk_ids": [
+            "d1e594a3-7e1d-4a9e-b0e5-024521a7da34"
+        ],
+        "category": "cs.CV",
+        "difficulty": "easy",
+        "rationale": "Directly references the application of DNNs to Chronic Kidney Disease."
+    },
+    {
+        "query_id": "eval_lg_3_what_if_vqa",
+        "query_text": "How do systems predict future scene descriptions based on hypothetical actions and visual what-if questions?",
+        "relevant_chunk_ids": [
+            "1a663698-d48e-4e13-9f43-d2184f609a54"
+        ],
+        "category": "cs.LG",
+        "difficulty": "difficult",
+        "rationale": "Targets answering visual what-if questions via action predictions."
+    },
+    {
+        "query_id": "eval_ml_5_contextual_bandit_bot",
+        "query_text": "What practical lessons have been learned from applying contextual bandit learning to customer support bots?",
+        "relevant_chunk_ids": [
+            "5dcf3a56-a048-4d9f-9128-8b6994f8bd44"
+        ],
+        "category": "stat.ML",
+        "difficulty": "medium",
+        "rationale": "Targets lessons learned from contextual bandit learning in customer support."
+    },
+    {
+        "query_id": "eval_ml_6_speech_enhancement_pruning",
+        "query_text": "How do parameter pruning and quantization techniques increase the compactness of deep learning based speech enhancement models?",
+        "relevant_chunk_ids": [
+            "9ab2b775-4e3e-40b5-b525-e6581daae075"
+        ],
+        "category": "stat.ML",
+        "difficulty": "medium",
+        "rationale": "Targets increasing compactness in speech enhancement using pruning/quantization."
     }
-]
+] 
+ 

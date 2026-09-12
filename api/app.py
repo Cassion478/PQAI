@@ -15,6 +15,7 @@ from retrieval.vector_search import VectorSearchService, VectorRepository
 from retrieval.keyword_search import KeywordSearchService, KeywordRepository
 from retrieval.hybrid_search import HybridSearchService
 from retrieval.reranker import Reranker
+from retrieval.cross_encoder import CrossEncoderService
 
 logger = logging.getLogger("api")
 
@@ -39,7 +40,8 @@ async def lifespan(app: FastAPI):
                 cur.execute("SELECT 1")
 
         embedding_service = EmbeddingService()
-        reranker = Reranker()
+        cross_encoder = CrossEncoderService()
+        reranker = Reranker(cross_encoder)
 
         services["pool"] = pool
         services["embedding"] = embedding_service
@@ -102,8 +104,9 @@ def search(request: SearchRequest):
                 if request.mode != RetrievalMode.hybrid:
                     raise ValueError("Reranking is currently only supported with hybrid retrieval mode.")
                 # Fetch a larger pool of candidates
-                raw_results = hybrid_service.search(request.query, request.top_k * 2)
-                reranked_results = reranker.rerank(raw_results, request.top_k)
+                candidate_k = min(request.top_k * 4, 50)
+                raw_results = hybrid_service.search(request.query, candidate_k)
+                reranked_results = reranker.rerank(request.query, raw_results, request.top_k)
                 results = [
                     SearchResultItem(
                         chunk_id=r.chunk_id,

@@ -10,6 +10,7 @@ from retrieval.vector_search import VectorSearchService
 from retrieval.keyword_search import KeywordSearchService
 from retrieval.hybrid_search import HybridSearchService
 from retrieval.reranker import Reranker
+from retrieval.cross_encoder import CrossEncoderService
 from evaluation.domain_dataset import DomainDatasetLoader, DomainEvalQuery, validate_against_db
 from evaluation.metrics import recall_at_k, precision_at_k, reciprocal_rank, mean_reciprocal_rank
 
@@ -41,7 +42,8 @@ class DomainRetrievalEvaluator:
             vector_service=self.vector_service, 
             keyword_service=self.keyword_service
         )
-        self.reranker = Reranker()
+        self.cross_encoder = CrossEncoderService()
+        self.reranker = Reranker(self.cross_encoder)
 
     def close(self):
         if not self._conn_provided and self.conn and not self.conn.closed:
@@ -64,7 +66,7 @@ class DomainRetrievalEvaluator:
                 results = self.hybrid_service.search(q.query_text, top_k=top_k)
             elif strategy_name == "hybrid+rerank":
                 hybrid_results = self.hybrid_service.search(q.query_text, top_k=top_k * 2) # Fetch more for reranking
-                results = self.reranker.rerank(hybrid_results, top_k=top_k)
+                results = self.reranker.rerank(q.query_text, hybrid_results, top_k=top_k)
             else:
                 raise ValueError(f"Unknown strategy: {strategy_name}")
                 

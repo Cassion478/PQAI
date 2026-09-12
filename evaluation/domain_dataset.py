@@ -19,11 +19,22 @@ class DomainDatasetLoader:
         if not os.path.exists(self.file_path):
             raise FileNotFoundError(f"Domain dataset not found: {self.file_path}")
 
-        with open(self.file_path, "r", encoding="utf-8") as f:
-            try:
-                data = json.load(f)
-            except json.JSONDecodeError as e:
-                raise ValueError(f"Malformed JSON in domain dataset: {e}")
+        # Read as bytes first to detect encoding corruption (e.g. null bytes from
+        # PowerShell UTF-16LE append operations that corrupted this file previously).
+        with open(self.file_path, "rb") as f:
+            raw = f.read()
+
+        if b"\x00" in raw:
+            raise ValueError(
+                f"Domain dataset file '{self.file_path}' contains null bytes (\\x00). "
+                "The file may have been written by a tool that produced UTF-16LE output "
+                "(e.g. PowerShell echo redirection). Re-write the file as clean UTF-8 JSON."
+            )
+
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Malformed JSON in domain dataset: {e}")
 
         if not isinstance(data, list):
             raise ValueError("Dataset must be a JSON list of query objects.")
@@ -67,7 +78,7 @@ class DomainDatasetLoader:
                 raise ValueError(f"Invalid category format for query '{query_id}'.")
 
             difficulty = item.get("difficulty")
-            if difficulty and difficulty not in ["easy", "medium", "difficult", "conceptual", "problem-solution", "method-focused"]:
+            if difficulty and difficulty not in ["easy", "medium", "difficult", "hard", "conceptual", "problem-solution", "method-focused"]:
                 raise ValueError(f"Invalid difficulty '{difficulty}' for query '{query_id}'.")
 
             queries.append(DomainEvalQuery(

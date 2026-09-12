@@ -23,7 +23,7 @@ class CrossEncoderService:
         if CrossEncoder is not None:
             logger.info(f"Loading Cross-Encoder model: {self.model_name}")
             # Max_length corresponds to the model's sequence length (typically 512 for MiniLM)
-            self.model = CrossEncoder(self.model_name, max_length=512, default_activation_function=None)
+            self.model = CrossEncoder(self.model_name, max_length=512, activation_fn=None)
             logger.info("Cross-Encoder model loaded successfully.")
         else:
             logger.warning("sentence-transformers not installed. CrossEncoderService will be a mock/stub.")

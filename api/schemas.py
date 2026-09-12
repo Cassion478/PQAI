@@ -38,3 +38,19 @@ class SearchResponse(BaseModel):
     mode: RetrievalMode
     result_count: int
     results: List[SearchResultItem]
+
+class SourceItem(BaseModel):
+    paper_id: str
+    arxiv_id: str
+    title: str
+    chunk_id: str
+    chunk_index: int
+
+class AskRequest(BaseModel):
+    query: str = Field(..., min_length=1, description="The question to ask")
+    top_k: int = Field(5, ge=1, le=20, description="Number of chunks to provide as context to the LLM")
+
+class AskResponse(BaseModel):
+    query: str
+    answer: str
+    sources: List[SourceItem]

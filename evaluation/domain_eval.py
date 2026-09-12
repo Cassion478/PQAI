@@ -9,6 +9,7 @@ from ingestion.embedding import EmbeddingService
 from retrieval.vector_search import VectorSearchService
 from retrieval.keyword_search import KeywordSearchService
 from retrieval.hybrid_search import HybridSearchService
+from retrieval.sibling_expansion import SiblingExpansionHybridSearchService
 from retrieval.reranker import Reranker
 from retrieval.cross_encoder import CrossEncoderService
 from evaluation.domain_dataset import DomainDatasetLoader, DomainEvalQuery, validate_against_db
@@ -42,6 +43,13 @@ class DomainRetrievalEvaluator:
             vector_service=self.vector_service, 
             keyword_service=self.keyword_service
         )
+        # M5: Sibling expansion wraps the base hybrid service to include all chunks
+        # from each retrieved paper, improving first-stage candidate recall.
+        self.sibling_hybrid_service = SiblingExpansionHybridSearchService(
+            conn=self.conn,
+            vector_service=self.vector_service,
+            keyword_service=self.keyword_service,
+        )
         self.cross_encoder = CrossEncoderService()
         self.reranker = Reranker(self.cross_encoder)
 
@@ -58,6 +66,17 @@ class DomainRetrievalEvaluator:
         rrs = []
 
         for q in queries:
+            try:
+                self.conn.execute("SELECT 1")
+            except Exception:
+                import logging
+                logging.warning("Reconnecting to database...")
+                self.conn = __import__('db.migrate', fromlist=['get_connection']).get_connection()
+                self.conn.autocommit = True
+                self.vector_repo.conn = self.conn
+                self.keyword_repo.conn = self.conn
+                self.sibling_hybrid_service.conn = self.conn
+
             if strategy_name == "vector":
                 results = self.vector_service.search(q.query_text, top_k=top_k)
             elif strategy_name == "keyword":
@@ -66,6 +85,12 @@ class DomainRetrievalEvaluator:
                 results = self.hybrid_service.search(q.query_text, top_k=top_k)
             elif strategy_name == "hybrid+rerank":
                 hybrid_results = self.hybrid_service.search(q.query_text, top_k=top_k * 2) # Fetch more for reranking
+                results = self.reranker.rerank(q.query_text, hybrid_results, top_k=top_k)
+            elif strategy_name == "hybrid+sibling":
+                results = self.sibling_hybrid_service.search(q.query_text, top_k=top_k)
+            elif strategy_name == "hybrid+sibling+rerank":
+                # M5: Fetch deeper candidates via sibling expansion, then let the Cross-Encoder score them
+                hybrid_results = self.sibling_hybrid_service.search(q.query_text, top_k=max(top_k * 4, 50))
                 results = self.reranker.rerank(q.query_text, hybrid_results, top_k=top_k)
             else:
                 raise ValueError(f"Unknown strategy: {strategy_name}")
@@ -96,8 +121,10 @@ class DomainRetrievalEvaluator:
         results = {
             "Vector": self.evaluate_strategy("vector", self.queries, top_k=10),
             "Keyword": self.evaluate_strategy("keyword", self.queries, top_k=10),
-            "Hybrid": self.evaluate_strategy("hybrid", self.queries, top_k=10),
-            "Hybrid+Rerank": self.evaluate_strategy("hybrid+rerank", self.queries, top_k=10)
+            "Hybrid Baseline": self.evaluate_strategy("hybrid", self.queries, top_k=10),
+            "Hybrid+Rerank Baseline": self.evaluate_strategy("hybrid+rerank", self.queries, top_k=10),
+            "M5 Sibling Hybrid": self.evaluate_strategy("hybrid+sibling", self.queries, top_k=10),
+            "M5 Sibling Hybrid + Rerank": self.evaluate_strategy("hybrid+sibling+rerank", self.queries, top_k=10)
         }
         return results
 

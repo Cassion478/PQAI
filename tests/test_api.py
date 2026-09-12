@@ -1,6 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -141,13 +142,26 @@ class TestAPI(unittest.TestCase):
 
     def test_whitespace_query_rejected(self):
         with TestClient(app) as client:
-            payload = {
+            response = client.post("/search", json={
                 "query": "   ",
                 "mode": "hybrid",
-                "top_k": 10
-            }
-            response = client.post("/search", json=payload)
-            self.assertEqual(response.status_code, 400) # Caught by ValueError in service layer
+                "top_k": 5
+            })
+            self.assertEqual(response.status_code, 400)
+
+    @patch('generation.llm_service.LLMService.generate')
+    def test_ask_endpoint(self, mock_generate):
+        mock_generate.return_value = "Mocked LLM answer."
+        with TestClient(app) as client:
+            response = client.post("/ask", json={
+                "query": "What is RAG?",
+                "top_k": 3
+            })
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertEqual(data["query"], "What is RAG?")
+            self.assertEqual(data["answer"], "Mocked LLM answer.")
+            self.assertIn("sources", data)
 
     def test_malformed_json_rejected(self):
         with TestClient(app) as client:

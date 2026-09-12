@@ -10,7 +10,7 @@ class TestCrossEncoderService(unittest.TestCase):
         mock_cross_encoder.return_value = MagicMock()
         service = CrossEncoderService("fake-model")
         self.assertEqual(service.model_name, "fake-model")
-        mock_cross_encoder.assert_called_once_with("fake-model", max_length=512, default_activation_function=None)
+        mock_cross_encoder.assert_called_once_with("fake-model", max_length=512, activation_fn=None)
         
     @patch('retrieval.cross_encoder.CrossEncoder')
     def test_score_pairs(self, mock_cross_encoder):

@@ -36,8 +36,8 @@ class VectorRepository:
         if not isinstance(dim, int) or dim <= 0 or dim > 10000:
             raise ValueError(f"Invalid dimension metadata: {dim}")
             
-        if not isinstance(top_k, int) or top_k <= 0 or top_k > 100:
-            raise ValueError(f"Invalid top_k: {top_k}. Must be between 1 and 100.")
+        if not isinstance(top_k, int) or top_k <= 0 or top_k > 1000:
+            raise ValueError(f"Invalid top_k: {top_k}. Must be between 1 and 1000.")
 
         query_str = str(query_vector)
         results = []

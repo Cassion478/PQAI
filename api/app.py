@@ -8,14 +8,18 @@ from fastapi import FastAPI, HTTPException
 import psycopg
 from psycopg_pool import ConnectionPool
 
-from api.schemas import SearchRequest, SearchResponse, SearchResultItem, RetrievalMode
+from api.schemas import SearchRequest, SearchResponse, SearchResultItem, RetrievalMode, AskRequest, AskResponse
 from db.migrate import get_conn_info
 from ingestion.embedding import EmbeddingService
 from retrieval.vector_search import VectorSearchService, VectorRepository
 from retrieval.keyword_search import KeywordSearchService, KeywordRepository
 from retrieval.hybrid_search import HybridSearchService
+from retrieval.sibling_expansion import SiblingExpansionHybridSearchService
 from retrieval.reranker import Reranker
 from retrieval.cross_encoder import CrossEncoderService
+from generation.llm_service import LLMService
+from generation.context_builder import ContextBuilder
+from generation.rag_service import RAGService
 
 logger = logging.getLogger("api")
 
@@ -42,10 +46,14 @@ async def lifespan(app: FastAPI):
         embedding_service = EmbeddingService()
         cross_encoder = CrossEncoderService()
         reranker = Reranker(cross_encoder)
+        
+        # M6: Initialize LLM Service once
+        llm_service = LLMService()
 
         services["pool"] = pool
         services["embedding"] = embedding_service
         services["reranker"] = reranker
+        services["llm_service"] = llm_service
 
         logger.info("API services initialized successfully.")
         yield
@@ -94,18 +102,29 @@ def search(request: SearchRequest):
             keyword_repo = KeywordRepository(conn=conn)
             keyword_service = KeywordSearchService(repository=keyword_repo)
 
+            # M5: Use paper-level sibling expansion to improve first-stage recall.
+            # For plain hybrid queries, use the standard service (no sibling overhead).
+            # For reranked queries, use sibling expansion so the Cross-Encoder sees all
+            # chunks of retrieved papers and can pick the most relevant one.
             hybrid_service = HybridSearchService(
                 vector_service=vector_service,
                 keyword_service=keyword_service
+            )
+            sibling_hybrid_service = SiblingExpansionHybridSearchService(
+                conn=conn,
+                vector_service=vector_service,
+                keyword_service=keyword_service,
             )
 
             results = []
             if request.rerank:
                 if request.mode != RetrievalMode.hybrid:
                     raise ValueError("Reranking is currently only supported with hybrid retrieval mode.")
-                # Fetch a larger pool of candidates
+                # Fetch a larger pool of candidates with paper-level sibling expansion (M5).
+                # sibling_hybrid_service ensures all chunks of retrieved papers are present
+                # so the Cross-Encoder can rank the most relevant sibling to the top.
                 candidate_k = min(request.top_k * 4, 50)
-                raw_results = hybrid_service.search(request.query, candidate_k)
+                raw_results = sibling_hybrid_service.search(request.query, candidate_k)
                 reranked_results = reranker.rerank(request.query, raw_results, request.top_k)
                 results = [
                     SearchResultItem(
@@ -172,4 +191,52 @@ def search(request: SearchRequest):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"Unexpected error during search: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@app.post("/ask", response_model=AskResponse)
+def ask(request: AskRequest):
+    """
+    RAG Endpoint: Retrieves relevant chunks using Hybrid+Rerank+Sibling Expansion,
+    builds a context string, and asks an LLM to generate an answer.
+    """
+    pool: ConnectionPool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+
+    try:
+        with pool.connection() as conn:
+            vector_repo = VectorRepository(conn=conn)
+            vector_service = VectorSearchService(embedding_service=services["embedding"], repository=vector_repo)
+            keyword_repo = KeywordRepository(conn=conn)
+            keyword_service = KeywordSearchService(repository=keyword_repo)
+            
+            sibling_hybrid_service = SiblingExpansionHybridSearchService(
+                conn=conn,
+                vector_service=vector_service,
+                keyword_service=keyword_service,
+            )
+            context_builder = ContextBuilder(conn=conn)
+
+            rag_service = RAGService(
+                sibling_hybrid_service=sibling_hybrid_service,
+                reranker=services["reranker"],
+                context_builder=context_builder,
+                llm_service=services["llm_service"]
+            )
+
+            response = rag_service.answer(request)
+            return response
+            
+    except psycopg.Error as e:
+        logger.error(f"Database error during ask: {e}")
+        raise HTTPException(status_code=500, detail="Internal database error")
+    except ValueError as e:
+        logger.warning(f"Validation error: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        logger.error(f"LLM Generation Error: {e}")
+        raise HTTPException(status_code=502, detail=str(e))
+    except Exception as e:
+        logger.error(f"Unexpected error during ask: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")

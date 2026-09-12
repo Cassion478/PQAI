@@ -69,7 +69,7 @@ class TestVectorSearch(unittest.TestCase):
             self.search_service.search("Valid query", top_k=-1)
             
         with self.assertRaises(ValueError):
-            self.search_service.search("Valid query", top_k=150) # Assuming limit is 100
+            self.search_service.search("Valid query", top_k=1500) # Assuming limit is 1000
 
     def test_basic_search_and_ordering(self):
         results = self.search_service.search("How do database indexes like HNSW work?", top_k=2)

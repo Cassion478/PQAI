@@ -78,7 +78,14 @@ class TestRAGService(unittest.TestCase):
         
         self.mock_sibling_hybrid.search.return_value = ["raw1", "raw2"]
         self.mock_reranker.rerank.return_value = ["reranked1", "reranked2"]
-        self.mock_context_builder.build.return_value = ("Context text", [{"source": "s1"}])
+        self.mock_context_builder.build.return_value = (
+            "Context text", 
+            [
+                __import__('api.schemas', fromlist=['SourceItem']).SourceItem(
+                    paper_id="p1", arxiv_id="123", title="T", chunk_id="c1", chunk_index=0
+                )
+            ]
+        )
         self.mock_llm.generate.return_value = "RAG is cool."
         
         resp = self.rag_service.answer(req)

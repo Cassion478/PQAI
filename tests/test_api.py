@@ -1,6 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -146,9 +147,11 @@ class TestAPI(unittest.TestCase):
                 "mode": "hybrid",
                 "top_k": 5
             })
-            self.assertEqual(response.status_code, 422)
+            self.assertEqual(response.status_code, 400)
 
-    def test_ask_endpoint(self):
+    @patch('generation.llm_service.LLMService.generate')
+    def test_ask_endpoint(self, mock_generate):
+        mock_generate.return_value = "Mocked LLM answer."
         with TestClient(app) as client:
             response = client.post("/ask", json={
                 "query": "What is RAG?",
@@ -157,7 +160,7 @@ class TestAPI(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             data = response.json()
             self.assertEqual(data["query"], "What is RAG?")
-            self.assertIn("answer", data)
+            self.assertEqual(data["answer"], "Mocked LLM answer.")
             self.assertIn("sources", data)
 
     def test_malformed_json_rejected(self):

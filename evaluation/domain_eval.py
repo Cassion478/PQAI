@@ -66,6 +66,17 @@ class DomainRetrievalEvaluator:
         rrs = []
 
         for q in queries:
+            try:
+                self.conn.execute("SELECT 1")
+            except Exception:
+                import logging
+                logging.warning("Reconnecting to database...")
+                self.conn = __import__('db.migrate', fromlist=['get_connection']).get_connection()
+                self.conn.autocommit = True
+                self.vector_repo.conn = self.conn
+                self.keyword_repo.conn = self.conn
+                self.sibling_hybrid_service.conn = self.conn
+
             if strategy_name == "vector":
                 results = self.vector_service.search(q.query_text, top_k=top_k)
             elif strategy_name == "keyword":

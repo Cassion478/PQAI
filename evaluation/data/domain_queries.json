@@ -264,6 +264,289 @@
         "category": "stat.ML",
         "difficulty": "medium",
         "rationale": "Targets increasing compactness in speech enhancement using pruning/quantization."
+    },
+    {
+        "query_id": "hard_cv_1_scene_graph_captioning",
+        "query_text": "When are structured relational representations actually helpful for generating image descriptions, and under what conditions do they fail?",
+        "relevant_chunk_ids": [
+            "a41b72fe-6fd4-48f1-ad60-ad43a964bf6e",
+            "df66e431-c485-4c62-8e65-f3cb686447cf"
+        ],
+        "category": "cs.CV",
+        "difficulty": "hard",
+        "rationale": "Requires understanding that scene graphs are often too noisy to improve captioning; the answer is non-obvious and not lexically identifiable from the query — 'relational representations' vs 'scene graphs'."
+    },
+    {
+        "query_id": "hard_cv_2_clip_zero_shot_failure",
+        "query_text": "Under which conditions does zero-shot transfer from internet-scale pretraining degrade significantly in safety-critical benchmarks?",
+        "relevant_chunk_ids": [
+            "7c6ddebc-a7be-4777-9e48-fd3a59df175f",
+            "bc43e554-a793-4e9d-ae2e-a39c25d52b1f"
+        ],
+        "category": "cs.CV",
+        "difficulty": "hard",
+        "rationale": "Ambiguous between multiple zero-shot robustness papers; relevant result is about CLIP's robustness drop under adversarial and synthetic distribution shifts, a non-lexical connection."
+    },
+    {
+        "query_id": "hard_cv_3_diffusion_semantic_alignment",
+        "query_text": "What mechanisms allow image generation systems to better respect the intended semantic structure of multi-concept text prompts?",
+        "relevant_chunk_ids": [
+            "90201308-519a-43e4-bfa3-49f8319dd61b",
+            "f8169ec1-6003-42f1-8c18-b63c41f51a89"
+        ],
+        "category": "cs.CV",
+        "difficulty": "hard",
+        "rationale": "The query uses 'respect semantic structure' and 'multi-concept text prompts' — the relevant paper uses 'energy-based cross-attention' and 'Bayesian context update'. Lexically distant, requires semantic reasoning."
+    },
+    {
+        "query_id": "hard_cv_4_contrastive_clip_clustering",
+        "query_text": "How can the problem of false negatives in contrastive image-text pretraining be addressed without increasing training cost significantly?",
+        "relevant_chunk_ids": [
+            "7e3f29c4-1e4e-44b4-967e-747ffbcfae18",
+            "92327c59-6d5a-49a6-8332-4678c5f0b394"
+        ],
+        "category": "cs.CV",
+        "difficulty": "hard",
+        "rationale": "The query uses 'false negatives in contrastive learning'. The relevant paper (MoDE) addresses this through data expert clustering, but doesn't use the word 'false negative' prominently. Requires semantic understanding."
+    },
+    {
+        "query_id": "hard_cl_1_persona_consistency",
+        "query_text": "How can conversational AI detect when a user or bot is contradicting its own previously stated beliefs or facts during dialogue?",
+        "relevant_chunk_ids": [
+            "59f34c05-cbce-4a8c-9aa7-e0d2e292651d",
+            "0e51caa6-429c-4fe3-a493-64a69b6ead0e"
+        ],
+        "category": "cs.CL",
+        "difficulty": "hard",
+        "rationale": "Query uses 'contradicting previously stated beliefs'; the relevant paper uses 'dialogue contradiction detection'. Not a lexical copy; requires understanding of what contradictions in dialogue mean."
+    },
+    {
+        "query_id": "hard_cl_2_multimodal_one_shot",
+        "query_text": "Can a robot learn to match a spoken word to a new visual object after hearing that word only once, without labeled examples?",
+        "relevant_chunk_ids": [
+            "ed011920-037e-49a8-af6b-59e38b347a31",
+            "a312225b-1ce4-4dae-a93a-fd79a231f2b5"
+        ],
+        "category": "cs.CL",
+        "difficulty": "hard",
+        "rationale": "Query uses casual language 'robot', 'hearing that word once'; the paper uses 'few-shot multimodal audio-visual matching'. Plausible confusers include LiDAR object detection and few-shot robot grounding papers."
+    },
+    {
+        "query_id": "hard_cl_3_zero_resource_translation",
+        "query_text": "What approach allows training a translation model when no bilingual text corpus exists, using only visual and monolingual signals?",
+        "relevant_chunk_ids": [
+            "87a022f7-635a-4435-a9e1-e82ae3a3e2a7",
+            "a2d330a1-0e78-41f6-b09a-49aee08cee9b"
+        ],
+        "category": "cs.CL",
+        "difficulty": "hard",
+        "rationale": "The query uses 'visual and monolingual signals'; the paper uses 'image pivots' for zero-resource machine translation. Likely confuser: COCO-CN cross-lingual image paper. Needs disambiguation."
+    },
+    {
+        "query_id": "hard_cl_4_benchmark_leakage",
+        "query_text": "What properties of test datasets allow models to succeed on them without actually understanding the underlying task?",
+        "relevant_chunk_ids": [
+            "2b9f4bb6-5884-4b43-991f-f563437c7d94"
+        ],
+        "category": "cs.CL",
+        "difficulty": "hard",
+        "rationale": "Query talks about 'properties that allow shortcuts'; the paper (DQI) uses 'spurious bias in benchmarks'. This is semantically related but lexically distant. Confusers: robustness/counterfactual papers."
+    },
+    {
+        "query_id": "hard_lg_1_rl_real_world_constraints",
+        "query_text": "What are the fundamental assumptions that standard reinforcement learning algorithms make that prevent them from being deployed on physical systems?",
+        "relevant_chunk_ids": [
+            "48e7acfe-566e-4fc3-aea5-8212291f7919"
+        ],
+        "category": "cs.LG",
+        "difficulty": "hard",
+        "rationale": "Query uses 'physical systems deployment'; the paper (Challenges of Real-World RL) enumerates nine assumptions. Confuser: Rogue-Gym generalization paper, Bayesian policy selection. Requires understanding what makes RL hard in practice vs. games."
+    },
+    {
+        "query_id": "hard_lg_2_self_supervised_mutual_info",
+        "query_text": "How can a model learn visual features without any labeled examples by comparing different partial views of the same scene?",
+        "relevant_chunk_ids": [
+            "3d1e054b-dd81-44f8-92d4-5b7a73d3289c",
+            "f08eb9e2-1cb0-4ee4-b94c-0d4c71e9b9df"
+        ],
+        "category": "cs.LG",
+        "difficulty": "hard",
+        "rationale": "Query uses 'comparing partial views' which maps to mutual information maximization across views. Confusers: UDA consistency training, GLoMo relational graphs. Not lexically obvious."
+    },
+    {
+        "query_id": "hard_lg_3_semi_supervised_consistency",
+        "query_text": "How can unlabeled data be leveraged to improve model performance when only a very small number of labeled examples are available?",
+        "relevant_chunk_ids": [
+            "e4514e74-ed28-4ec5-b79f-a4cddb9997a8",
+            "f622d085-5ca6-4d08-88a4-99dd86fa9dfd"
+        ],
+        "category": "cs.LG",
+        "difficulty": "hard",
+        "rationale": "Classic ambiguous semi-supervised query. Relevant paper (UDA) uses consistency training with strong augmentations. Confusers: MetaPred few-shot EHR, collaborative teaching. Requires distinguishing semi-supervised from few-shot learning."
+    },
+    {
+        "query_id": "hard_lg_4_graph_unified_homophily",
+        "query_text": "What graph neural network designs can handle both graphs where connected nodes share labels and graphs where they do not?",
+        "relevant_chunk_ids": [
+            "3db3b4d2-3b3e-46f3-bcf2-eaed1a7a1078",
+            "fba7ec70-7570-4977-bb7d-9d856e72d930"
+        ],
+        "category": "cs.LG",
+        "difficulty": "hard",
+        "rationale": "Query uses 'heterogeneous connectivity' without naming the homophily/heterophily distinction. Relevant paper is H2NT. Confusers: HHR-GNN (hop-hop), PiNet (permutation-invariant). All are GNN papers with different but overlapping terminology."
+    },
+    {
+        "query_id": "hard_ro_1_language_map_navigation",
+        "query_text": "How can a mobile robot navigate to objects described using sound, spatial, or visual cues expressed in natural language?",
+        "relevant_chunk_ids": [
+            "25dc297f-e855-4e7c-9b5d-1241df50932c",
+            "70bc5e80-2904-4078-bc1c-846b1d9e8799"
+        ],
+        "category": "cs.RO",
+        "difficulty": "hard",
+        "rationale": "Query uses 'sound, spatial, or visual cues' but does not say 'audio-visual'. Confusers: CALVIN long-horizon manipulation, Few-shot grounding, INGRESS pick-place. Requires understanding cross-modal navigation."
+    },
+    {
+        "query_id": "hard_ro_2_language_conditioned_policy",
+        "query_text": "What benchmark measures whether an agent can chain together sequences of distinct manipulation tasks when given only high-level language instructions?",
+        "relevant_chunk_ids": [
+            "c28c1960-3f88-4e01-ada2-e8691cb05310",
+            "dbfbfdd3-4c55-428f-9bb4-adf85389ff6d"
+        ],
+        "category": "cs.RO",
+        "difficulty": "hard",
+        "rationale": "The query uses 'chain together sequences' and 'high-level language'. The relevant paper is CALVIN. Confusers: Grounded Decoding (sequence decoding for embodied agents), RT-1 (large-scale robot control). These are all transformer-based robotics papers."
+    },
+    {
+        "query_id": "hard_ro_3_large_scale_robot_transformer",
+        "query_text": "What does data diversity contribute to a robot policy's ability to generalize to unseen tasks and objects at scale?",
+        "relevant_chunk_ids": [
+            "c1c68450-578d-43aa-9e8c-b12258675ca3",
+            "e86f53c0-261c-4435-a499-63151db7e156"
+        ],
+        "category": "cs.RO",
+        "difficulty": "hard",
+        "rationale": "The query uses 'data diversity' and 'generalization'; the paper (RT-1) studies this explicitly but across 700+ tasks. Confusers: LanGWM (world model for RL OOD), Rogue-Gym (RL generalization benchmark). All address generalization from different angles."
+    },
+    {
+        "query_id": "hard_ai_1_gdpr_ml_automation",
+        "query_text": "What machine learning subtasks are involved in automatically checking whether a company's privacy documentation complies with data protection regulations?",
+        "relevant_chunk_ids": [
+            "7d8fc1db-1986-4a65-a01f-e5500e7d5837",
+            "63300bc1-d5f1-449f-aa67-57585e57f209"
+        ],
+        "category": "cs.AI",
+        "difficulty": "hard",
+        "rationale": "Query uses 'privacy documentation compliance'; paper uses 'GDPR compliance generation'. The NLP/ML connection is non-trivial. Confusers: affirmative algorithm fairness, IoT botnet detection. Requires understanding that this is a legal NLP task."
+    },
+    {
+        "query_id": "hard_ai_2_causal_video_learning",
+        "query_text": "How can sequential visual observations in video be used to automatically discover causal relationships between events without manual annotation?",
+        "relevant_chunk_ids": [
+            "8beec6f0-bbfe-4117-804d-00bce1a48f53",
+            "53abc197-86e1-4bcd-b20e-e70645f5e02e"
+        ],
+        "category": "cs.AI",
+        "difficulty": "hard",
+        "rationale": "Query uses 'sequential visual observations'; the paper uses 'time-consecutive images' for causality mining. Confusers: video future event prediction, what-if VQA. Requires understanding this is about unsupervised causal discovery, not prediction."
+    },
+    {
+        "query_id": "hard_cl_5_image_diff_generation",
+        "query_text": "How can natural language descriptions of differences between two similar images be automatically generated?",
+        "relevant_chunk_ids": [
+            "201301b3-f1db-42d7-a996-b728c74dbeba",
+            "8f477fdf-0f44-48c2-bd4f-81d45109a70b"
+        ],
+        "category": "cs.CL",
+        "difficulty": "hard",
+        "rationale": "Query uses 'differences between two images' which is a very specific but semantically non-trivial task. Confusers: image captioning papers (distinctive-attribute extraction, bimodal networks), VQA bias. Requires distinguishing comparison captioning from standard captioning."
+    },
+    {
+        "query_id": "hard_cv_5_referring_expression_shortcuts",
+        "query_text": "Do visual grounding models genuinely understand spatial and linguistic relationships, or do they exploit statistical shortcuts in the dataset?",
+        "relevant_chunk_ids": [
+            "d09950d8-2bc6-447a-b967-b7ae89e51a4f",
+            "fa45b5f9-5235-4cab-9843-1328c8e01f52"
+        ],
+        "category": "cs.CV",
+        "difficulty": "hard",
+        "rationale": "Query uses 'statistical shortcuts'; the paper (Visual Referring Expression Recognition) finds strong shortcuts. Confusers: VQA bias datasets, DQI benchmark quality. Requires distinguishing referring expression grounding from general VQA."
+    },
+    {
+        "query_id": "hard_lg_5_mlp_ehr_mortality",
+        "query_text": "How can heterogeneous graph representations improve clinical outcome prediction from complex electronic health record data?",
+        "relevant_chunk_ids": [
+            "199f81e9-2da6-47b5-876d-f67d4f31656d",
+            "589efc7f-b312-4595-940e-640e60cf615c"
+        ],
+        "category": "cs.LG",
+        "difficulty": "hard",
+        "rationale": "Query uses 'clinical outcome prediction' and 'heterogeneous graphs'. The relevant paper uses heterogeneous graph embeddings for ICU mortality. Confusers: MetaPred (meta-learning for EHR risk), medical device surveillance, ICD10 prediction. All are healthcare ML papers."
+    },
+    {
+        "query_id": "hard_cv_6_xai_satellite_segmentation",
+        "query_text": "What methods can be used to make deep learning models interpretable for pixel-level predictions on aerial imagery?",
+        "relevant_chunk_ids": [
+            "4dcc0fa4-fc51-4959-89fb-112654f48bae",
+            "77a17b08-cc37-40cd-8a6f-f98284221dd6"
+        ],
+        "category": "cs.CV",
+        "difficulty": "hard",
+        "rationale": "Query uses 'pixel-level predictions on aerial imagery' which maps to XAI for remote sensing segmentation. Confusers: semantic segmentation (general), semantic referee (geo segmentation). 'Interpretable' vs 'explainable' is a deliberate paraphrase."
+    },
+    {
+        "query_id": "hard_stat_1_weight_space_sampling",
+        "query_text": "Is it possible to train a generative model over the weight space of neural networks so that high-performing model variants can be sampled efficiently?",
+        "relevant_chunk_ids": [
+            "de8efb7b-60d3-49dd-aeba-6eaea7e85600",
+            "e33e5d96-af62-426d-936e-98e323f1d0b5"
+        ],
+        "category": "stat.ML",
+        "difficulty": "hard",
+        "rationale": "Query asks about 'generative model over weight space'; the paper trains a hypernetwork to sample high-performance weight vectors. Confusers: ensemble distribution distillation, neuromorphic uncertainty quantification. All involve neural network ensembles."
+    },
+    {
+        "query_id": "hard_stat_2_uncertainty_distillation",
+        "query_text": "How can a single neural network capture both the accuracy gains and uncertainty estimates typically only available from model ensembles?",
+        "relevant_chunk_ids": [
+            "b62065a3-d79b-474e-bfc9-a2b088713dac",
+            "fa5bf0fb-280a-40df-ae01-eca72ba43492"
+        ],
+        "category": "stat.ML",
+        "difficulty": "hard",
+        "rationale": "The query uses 'uncertainty estimates from ensembles into a single model'; the paper (Ensemble Distribution Distillation) does exactly this. Confusers: generative weight sampling, neuromorphic dropout. All are ensemble/uncertainty papers."
+    },
+    {
+        "query_id": "hard_lg_6_distributed_gradient_stragglers",
+        "query_text": "How can distributed gradient computations be made resilient to worker failures without assuming the failures follow a predictable pattern?",
+        "relevant_chunk_ids": [
+            "a03be6e9-7461-4540-bf04-cf8667e97079",
+            "a469133a-6701-48f8-8d84-e3793b80d531"
+        ],
+        "category": "cs.LG",
+        "difficulty": "hard",
+        "rationale": "Query uses 'resilient to worker failures'; the paper uses 'gradient coding for adversarial stragglers'. 'Adversarial straggler' vs 'unpredictable failures' is the deliberate paraphrase. Confusers: federated learning noise, collaborative teaching."
+    },
+    {
+        "query_id": "hard_cv_7_adversarial_face_translation",
+        "query_text": "Can image translation techniques generate perceptually realistic adversarial examples that bypass certified defenses while preserving identity?",
+        "relevant_chunk_ids": [
+            "69d0b102-9002-4c80-b741-d3b791f15eda",
+            "f5ca549c-70b1-4df2-b7f3-616b24f02639"
+        ],
+        "category": "cs.CV",
+        "difficulty": "hard",
+        "rationale": "The query uses 'image translation for adversarial examples'; the paper uses 'adversarial image translation for face recognition'. Confusers: GAN-based face generation (IAN), source generator attribution. All are GAN/adversarial papers."
+    },
+    {
+        "query_id": "hard_ro_4_occupancy_high_speed",
+        "query_text": "What algorithmic approach allows a robot to navigate at high speeds in dynamic environments by reasoning about where obstacles will be in the near future?",
+        "relevant_chunk_ids": [
+            "537769ae-796f-40db-a69e-62702fee2512",
+            "96a9f0d4-c267-4c5a-a5fe-e51f01f95bce"
+        ],
+        "category": "cs.RO",
+        "difficulty": "hard",
+        "rationale": "Query uses 'where obstacles will be'; the paper uses 'predicted occupancy maps' for high-speed navigation. Confusers: traffic shockwave prediction CNN, CALVIN manipulation tasks. Requires understanding occupancy prediction as a forward-model for navigation."
     }
-] 
- 
+]

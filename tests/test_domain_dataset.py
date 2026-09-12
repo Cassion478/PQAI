@@ -92,5 +92,18 @@ class TestDomainDataset(unittest.TestCase):
         with self.assertRaises(ValueError):
             loader.load()
 
+    def test_load_null_bytes_in_file(self):
+        """Regression test: PowerShell UTF-16LE append could corrupt the file with null bytes."""
+        # Write a valid JSON file then manually append null bytes (simulating PowerShell corruption)
+        data = [{"query_id": "q1", "query_text": "a", "relevant_chunk_ids": ["uuid-1"]}]
+        with open(self.dataset_path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        with open(self.dataset_path, "ab") as f:
+            f.write(b"\x00\n\x00")  # Simulate null bytes appended by UTF-16LE output
+        loader = DomainDatasetLoader(self.dataset_path)
+        with self.assertRaises(ValueError) as context:
+            loader.load()
+        self.assertIn("null bytes", str(context.exception))
+
 if __name__ == '__main__':
     unittest.main()

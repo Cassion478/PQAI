@@ -2,13 +2,13 @@
   {
     "id": "rag_A_000",
     "category": "direct_fact",
-    "question": "According to the paper 'Diagnosis/Prognosis of COVID-19 Images: Challenges, Opportunities, and Applications', what is discussed regarding 'Opportunities, and Applications The novel'?",
-    "expected_answer": "The paper states: Diagnosis/Prognosis of COVID-19 Images: Challenges, Opportunities, and Applications The novel Coronavirus disease, COVID-19, has rapidly and abruptly changed the world as we knew in 2020. It becomes the most unprecedent...",
+    "question": "According to the paper 'Text2Node: a Cross-Domain System for Mapping Arbitrary Phrases to a Taxonomy', what is discussed regarding 'Mapping Arbitrary Phrases to a'?",
+    "expected_answer": "The paper states: Text2Node: a Cross-Domain System for Mapping Arbitrary Phrases to a Taxonomy Electronic health record (EHR) systems are used extensively throughout the healthcare domain. However, data interchangeability between EHR systems is...",
     "relevant_arxiv_ids": [
-      "2012.14106v1"
+      "1905.01958v1"
     ],
     "relevant_chunk_ids": [
-      "76315722-8c3f-4e2b-a9c0-187654d735c2"
+      "893be5eb-334e-403e-8342-ce3ae728740e"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -16,13 +16,13 @@
   {
     "id": "rag_A_001",
     "category": "direct_fact",
-    "question": "According to the paper 'ILLUME: Rationalizing Vision-Language Models through Human Interactions', what is discussed regarding 'with standard supervised finetuning while'?",
-    "expected_answer": "The paper states: trate that ILLUME is competitive with standard supervised finetuning while using significantly fewer training data and only requiring minimal feedback....",
+    "question": "According to the paper 'Extending CAM-based XAI methods for Remote Sensing Imagery Segmentation', what is discussed regarding 'making them usable for muti-class'?",
+    "expected_answer": "The paper states: cent XAI classification algorithms and making them usable for muti-class image segmentation, where we mainly focus on buildings' segmentation from high-resolution satellite images. To benchmark and compare the performance of...",
     "relevant_arxiv_ids": [
-      "2208.08241v4"
+      "2310.01837v2"
     ],
     "relevant_chunk_ids": [
-      "6d846298-2023-4423-9606-15c48b6831f8"
+      "4dcc0fa4-fc51-4959-89fb-112654f48bae"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -30,13 +30,13 @@
   {
     "id": "rag_A_002",
     "category": "direct_fact",
-    "question": "According to the paper 'SynC: A Unified Framework for Generating Synthetic Population with Gaussian Copula', what is discussed regarding 'Generating Synthetic Population with Gaussian'?",
-    "expected_answer": "The paper states: SynC: A Unified Framework for Generating Synthetic Population with Gaussian Copula Synthetic population generation is the process of combining multiple socioeconomic and demographic datasets from different sources and/or granularity levels,...",
+    "question": "According to the paper 'Visually grounded cross-lingual keyword spotting in speech', what is discussed regarding 'in speech Recent work considered'?",
+    "expected_answer": "The paper states: Visually grounded cross-lingual keyword spotting in speech Recent work considered how images paired with speech can be used as supervision for building speech systems when transcriptions are not available. We...",
     "relevant_arxiv_ids": [
-      "1904.07998v2"
+      "1806.05030v1"
     ],
     "relevant_chunk_ids": [
-      "57bc0f0b-c183-4113-ab64-8950fa9c027e"
+      "809514ee-7483-4ddb-91d0-065d77d273df"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -44,13 +44,13 @@
   {
     "id": "rag_A_003",
     "category": "direct_fact",
-    "question": "According to the paper 'Compliance Generation for Privacy Documents under GDPR: A Roadmap for Implementing Automation and Machine Learning', what is discussed regarding 'under GDPR: A Roadmap for'?",
-    "expected_answer": "The paper states: Compliance Generation for Privacy Documents under GDPR: A Roadmap for Implementing Automation and Machine Learning Most prominent research today addresses compliance with data protection laws through consumer-centric and public-regulatory approaches....",
+    "question": "According to the paper 'Rogue-Gym: A New Challenge for Generalization in Reinforcement Learning', what is discussed regarding 'to the very diverse structures'?",
+    "expected_answer": "The paper states: rt a new game. Thanks to the very diverse structures of the dungeons, we believe that the generalization benchmark of Rogue-Gym is sufficiently fair. In our experiments, we evaluate a...",
     "relevant_arxiv_ids": [
-      "2012.12718v1"
+      "1904.08129v2"
     ],
     "relevant_chunk_ids": [
-      "7d8fc1db-1986-4a65-a01f-e5500e7d5837"
+      "7b7cf81a-68f7-43a0-9464-ed91dff28e93"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -58,13 +58,13 @@
   {
     "id": "rag_A_004",
     "category": "direct_fact",
-    "question": "According to the paper 'Fuzzy Commitments Offer Insufficient Protection to Biometric Templates Produced by Deep Learning', what is discussed regarding 'to Biometric Templates Produced by'?",
-    "expected_answer": "The paper states: Fuzzy Commitments Offer Insufficient Protection to Biometric Templates Produced by Deep Learning In this work, we study the protection that fuzzy commitments offer when they are applied to facial images,...",
+    "question": "According to the paper 'Advanced Customer Activity Prediction based on Deep Hierarchic Encoder-Decoders', what is discussed regarding 'end-to-end trainable approach. Finally, we'?",
+    "expected_answer": "The paper states: gmentation - all in an end-to-end trainable approach. Finally, we will present a couple methods that solve known retail & distribution pain-points based on the proposed architecture....",
     "relevant_arxiv_ids": [
-      "2012.13293v1"
+      "1904.07687v4"
     ],
     "relevant_chunk_ids": [
-      "55f42b74-6c05-4796-b3fb-7137dc7917d7"
+      "9f7862ed-d0d5-4dcd-929e-48d9508f409a"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -72,13 +72,13 @@
   {
     "id": "rag_A_005",
     "category": "direct_fact",
-    "question": "According to the paper 'What's Left? Concept Grounding with Logic-Enhanced Foundation Models', what is discussed regarding 'Logic-Enhanced Foundation Models Recent works'?",
-    "expected_answer": "The paper states: What's Left? Concept Grounding with Logic-Enhanced Foundation Models Recent works such as VisProg and ViperGPT have smartly composed foundation models for visual reasoning-using large language models (LLMs) to produce programs...",
+    "question": "According to the paper 'Weakly Supervised Open-set Domain Adaptation by Dual-domain Collaboration', what is discussed regarding 'Office benchmark and an application'?",
+    "expected_answer": "The paper states: samples. Extensive experiments on the Office benchmark and an application on person reidentification show that our method achieves state-of-the-art performance....",
     "relevant_arxiv_ids": [
-      "2310.16035v1"
+      "1904.13179v1"
     ],
     "relevant_chunk_ids": [
-      "6e248f5f-7992-481b-baf5-88d6f0f12eec"
+      "6f1ebe44-8498-4fb9-b720-89f1d1a3c096"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -86,13 +86,13 @@
   {
     "id": "rag_A_006",
     "category": "direct_fact",
-    "question": "According to the paper 'Diagnosis/Prognosis of COVID-19 Images: Challenges, Opportunities, and Applications', what is discussed regarding 'severity assessment, treatment response, and'?",
-    "expected_answer": "The paper states: bust Radiomics solutions for diagnosis/prognosis, severity assessment, treatment response, and monitoring of COVID-19 patients. In this article, we aim to present an overview of the current state, challenges, and opportunities...",
+    "question": "According to the paper 'A Content-Based Approach to Email Triage Action Prediction: Exploration and Evaluation', what is discussed regarding 'Triage Action Prediction: Exploration and'?",
+    "expected_answer": "The paper states: A Content-Based Approach to Email Triage Action Prediction: Exploration and Evaluation Email has remained a principal form of communication among people, both in enterprise and social settings. With a deluge...",
     "relevant_arxiv_ids": [
-      "2012.14106v1"
+      "1905.01991v1"
     ],
     "relevant_chunk_ids": [
-      "d72e0453-2d31-40e0-95df-af369f30cf8d"
+      "6ed65478-b99f-42da-8fa6-a879ec6376a3"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -100,13 +100,13 @@
   {
     "id": "rag_A_007",
     "category": "direct_fact",
-    "question": "According to the paper 'Learning Unsupervised Multi-View Stereopsis via Robust Photometric Consistency', what is discussed regarding 'Robust Photometric Consistency We present'?",
-    "expected_answer": "The paper states: Learning Unsupervised Multi-View Stereopsis via Robust Photometric Consistency We present a learning based approach for multi-view stereopsis (MVS). While current deep MVS methods achieve impressive results, they crucially rely on...",
+    "question": "According to the paper 'PiNet: A Permutation Invariant Graph Neural Network for Graph Classification', what is discussed regarding 'we show that our model'?",
+    "expected_answer": "The paper states: y between the former. Finally, we show that our model achieves competitive classification performance with existing techniques on a set of molecule datasets....",
     "relevant_arxiv_ids": [
-      "1905.02706v2"
+      "1905.03046v1"
     ],
     "relevant_chunk_ids": [
-      "0e144ccc-ec3f-40f0-a852-dcafbf6a1989"
+      "b89d0c25-f7b9-4d12-8e92-e68199e63067"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -114,13 +114,13 @@
   {
     "id": "rag_A_008",
     "category": "direct_fact",
-    "question": "According to the paper 'Image to Bengali Caption Generation Using Deep CNN and Bidirectional Gated Recurrent Unit', what is discussed regarding 'as the decoder to generate'?",
-    "expected_answer": "The paper states: ated Recurrent unit (BGRU) layer as the decoder to generate captions. Argmax and Beam search is used to produce the highest possible quality of the captions. A new dataset called...",
+    "question": "According to the paper 'Ensemble Distribution Distillation', what is discussed regarding 'average prediction, into a single'?",
+    "expected_answer": "The paper states: mble, rather than just the average prediction, into a single model. EnD$^2$ enables a single model to retain both the improved classification performance of ensemble distillation as well as information...",
     "relevant_arxiv_ids": [
-      "2012.12139v1"
+      "1905.00076v3"
     ],
     "relevant_chunk_ids": [
-      "65fcb672-3694-486d-95e1-a68ae46deb2b"
+      "b62065a3-d79b-474e-bfc9-a2b088713dac"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -128,13 +128,13 @@
   {
     "id": "rag_A_009",
     "category": "direct_fact",
-    "question": "According to the paper 'COCO-CN for Cross-Lingual Image Tagging, Captioning and Retrieval', what is discussed regarding 'of the proposed dataset and'?",
-    "expected_answer": "The paper states: ree tasks justify the viability of the proposed dataset and methods. Data and code are publicly available at https://github.com/li-xirong/coco-cn...",
+    "question": "According to the paper 'Compositional Chain-of-Thought Prompting for Large Multimodal Models', what is discussed regarding 'we propose Compositional Chain-of-Thought (CCoT),'?",
+    "expected_answer": "The paper states: this, inspired by chain-of-thought methods, we propose Compositional Chain-of-Thought (CCoT), a novel zero-shot Chain-of-Thought prompting method that utilizes SG representations in order to extract compositional knowledge from an LMM. Specifically,...",
     "relevant_arxiv_ids": [
-      "1805.08661v2"
+      "2311.17076v3"
     ],
     "relevant_chunk_ids": [
-      "cf3d5f64-d87f-46cd-9e92-2a28b2232523"
+      "8aaa6ef7-bbb4-4aad-b373-9e8fbf00dc26"
     ],
     "answerable": true,
     "difficulty": "easy"
@@ -142,15 +142,14 @@
   {
     "id": "rag_B_000",
     "category": "multi_chunk",
-    "question": "Summarize the multiple components of the methodology described in 'Medical device surveillance with electronic health records'.",
+    "question": "Summarize the multiple components of the methodology described in 'SceneCraft: An LLM Agent for Synthesizing 3D Scene as Blender Code'.",
     "expected_answer": "The methodology involves several components spanning the document.",
     "relevant_arxiv_ids": [
-      "1904.07640v1"
+      "2403.01248v1"
     ],
     "relevant_chunk_ids": [
-      "8ce9d821-b390-4bcc-8c31-14e1b5826c6e",
-      "71ce81ed-672c-40e7-b9ee-c01066d73d2c",
-      "5cfcfcac-8b7e-4fc1-9115-b06393479d4d"
+      "740c3217-ef50-4b0f-a323-1054e21a0446",
+      "6017bed7-bcaf-48d0-8bdf-a42284a76278"
     ],
     "answerable": true,
     "difficulty": "medium"
@@ -158,15 +157,14 @@
   {
     "id": "rag_B_001",
     "category": "multi_chunk",
-    "question": "Summarize the multiple components of the methodology described in 'Advanced Customer Activity Prediction based on Deep Hierarchic Encoder-Decoders'.",
+    "question": "Summarize the multiple components of the methodology described in 'A New COLD Feature based Handwriting Analysis for Ethnicity/Nationality Identification'.",
     "expected_answer": "The methodology involves several components spanning the document.",
     "relevant_arxiv_ids": [
-      "1904.07687v4"
+      "1806.07072v1"
     ],
     "relevant_chunk_ids": [
-      "90430832-c148-4644-bcd1-23e57a3f473a",
-      "9f7862ed-d0d5-4dcd-929e-48d9508f409a",
-      "230357dd-a96c-40ae-8c2f-616d39fce9ef"
+      "6d677392-ec51-4e73-9f3c-dcab2f36a8bb",
+      "1b75e5f9-6d27-4d3d-ac00-8676b4210977"
     ],
     "answerable": true,
     "difficulty": "medium"
@@ -174,15 +172,14 @@
   {
     "id": "rag_B_002",
     "category": "multi_chunk",
-    "question": "Summarize the multiple components of the methodology described in 'BLIVA: A Simple Multimodal LLM for Better Handling of Text-Rich Visual Questions'.",
+    "question": "Summarize the multiple components of the methodology described in 'VideoCon: Robust Video-Language Alignment via Contrast Captions'.",
     "expected_answer": "The methodology involves several components spanning the document.",
     "relevant_arxiv_ids": [
-      "2308.09936v3"
+      "2311.10111v1"
     ],
     "relevant_chunk_ids": [
-      "18fe2a64-1062-4271-a07e-f40f4245dd56",
-      "126c4f27-04fa-482a-91ad-dfe5a1b90b74",
-      "95802b46-4ca1-48a6-a152-d6290db16fd0"
+      "35224e51-9f26-4cd2-b007-2d1f7cb67f01",
+      "4f70f678-f4c1-4fe7-a277-9fb919d1f919"
     ],
     "answerable": true,
     "difficulty": "medium"
@@ -190,15 +187,14 @@
   {
     "id": "rag_B_003",
     "category": "multi_chunk",
-    "question": "Summarize the multiple components of the methodology described in 'Text2Node: a Cross-Domain System for Mapping Arbitrary Phrases to a Taxonomy'.",
+    "question": "Summarize the multiple components of the methodology described in 'LATTE: LAnguage Trajectory TransformEr'.",
     "expected_answer": "The methodology involves several components spanning the document.",
     "relevant_arxiv_ids": [
-      "1905.01958v1"
+      "2208.02918v3"
     ],
     "relevant_chunk_ids": [
-      "893be5eb-334e-403e-8342-ce3ae728740e",
-      "5fe754c3-6f56-476d-bdb9-33f8c8dc3d85",
-      "00217e3e-7e3c-4740-b5a2-338f593c817c"
+      "e318f00d-803b-41ee-b1f7-260e4539114f",
+      "6d729fcd-f710-44f9-a664-1b3f78add7e3"
     ],
     "answerable": true,
     "difficulty": "medium"
@@ -206,105 +202,95 @@
   {
     "id": "rag_B_004",
     "category": "multi_chunk",
-    "question": "Summarize the multiple components of the methodology described in 'MetaPred: Meta-Learning for Clinical Risk Prediction with Limited Patient Electronic Health Records'.",
+    "question": "Summarize the multiple components of the methodology described in 'Gemini Goes to Med School: Exploring the Capabilities of Multimodal Large Language Models on Medical Challenge Problems & Hallucinations'.",
     "expected_answer": "The methodology involves several components spanning the document.",
     "relevant_arxiv_ids": [
-      "1905.03218v1"
+      "2402.07023v1"
     ],
     "relevant_chunk_ids": [
-      "eab17ed8-ab19-4f6e-adcf-dd8b8dbd8a3e",
-      "11f597e6-0072-45b3-8594-d505f15b1c69",
-      "21c3c601-16a3-4cb5-a8d3-1dc205ebc309"
+      "56bfbf02-d13a-4afa-8579-a12273dbb600",
+      "d077cc4f-6236-4c9c-91f6-8f96f1552b45"
+    ],
+    "answerable": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "rag_B_005",
+    "category": "multi_chunk",
+    "question": "Summarize the multiple components of the methodology described in 'Learning to Describe Differences Between Pairs of Similar Images'.",
+    "expected_answer": "The methodology involves several components spanning the document.",
+    "relevant_arxiv_ids": [
+      "1808.10584v1"
+    ],
+    "relevant_chunk_ids": [
+      "201301b3-f1db-42d7-a996-b728c74dbeba",
+      "8f477fdf-0f44-48c2-bd4f-81d45109a70b"
+    ],
+    "answerable": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "rag_B_006",
+    "category": "multi_chunk",
+    "question": "Summarize the multiple components of the methodology described in 'Automatic Paper Summary Generation from Visual and Textual Information'.",
+    "expected_answer": "The methodology involves several components spanning the document.",
+    "relevant_arxiv_ids": [
+      "1811.06943v1"
+    ],
+    "relevant_chunk_ids": [
+      "caf8604a-c7e8-4094-b2b3-73f31b19c68e",
+      "d13eed6e-23c3-4287-bc8e-bfbe0bb9002d"
+    ],
+    "answerable": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "rag_B_007",
+    "category": "multi_chunk",
+    "question": "Summarize the multiple components of the methodology described in 'An ADMM Based Framework for AutoML Pipeline Configuration'.",
+    "expected_answer": "The methodology involves several components spanning the document.",
+    "relevant_arxiv_ids": [
+      "1905.00424v5"
+    ],
+    "relevant_chunk_ids": [
+      "d4aecd45-6963-4589-9bca-2b61a040ac96",
+      "b165f526-56cf-42ab-9b83-d62f53a6e823"
+    ],
+    "answerable": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "rag_B_008",
+    "category": "multi_chunk",
+    "question": "Summarize the multiple components of the methodology described in 'Training on Synthetic Data Beats Real Data in Multimodal Relation Extraction'.",
+    "expected_answer": "The methodology involves several components spanning the document.",
+    "relevant_arxiv_ids": [
+      "2312.03025v1"
+    ],
+    "relevant_chunk_ids": [
+      "434a0d87-b5a5-4c71-8343-d322a0081226",
+      "c0336223-1c37-45e9-b544-8261a722510c"
+    ],
+    "answerable": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "rag_B_009",
+    "category": "multi_chunk",
+    "question": "Summarize the multiple components of the methodology described in 'Who wrote this book? A challenge for e-commerce'.",
+    "expected_answer": "The methodology involves several components spanning the document.",
+    "relevant_arxiv_ids": [
+      "1905.01973v1"
+    ],
+    "relevant_chunk_ids": [
+      "d02cf0d6-1799-437b-9e08-c7f6a7484fb5",
+      "05cab104-5271-4e5a-9b96-1744bf5717d8"
     ],
     "answerable": true,
     "difficulty": "medium"
   },
   {
     "id": "rag_C_000",
-    "category": "hard_semantic",
-    "question": "In the context of recent advancements similar to 'Adversarial Image Translation: Unrestricted Adversarial Examples in Face Recognition Systems', how are underlying metrics structurally evaluated?",
-    "expected_answer": "tems. Our experimental results indicate that our method achieved about $90$ and $80\\%$ attack succes",
-    "relevant_arxiv_ids": [
-      "1905.03421v3"
-    ],
-    "relevant_chunk_ids": [
-      "f5ca549c-70b1-4df2-b7f3-616b24f02639"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_C_001",
-    "category": "hard_semantic",
-    "question": "In the context of recent advancements similar to 'Personalized fall detection monitoring system based on learning from the user movements', how are underlying metrics structurally evaluated?",
-    "expected_answer": "Personalized fall detection monitoring system based on learning from the user movements\n\nPersonalize",
-    "relevant_arxiv_ids": [
-      "2012.11195v1"
-    ],
-    "relevant_chunk_ids": [
-      "419aec4c-887d-408d-ae3a-5571b2c950c1"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_C_002",
-    "category": "hard_semantic",
-    "question": "In the context of recent advancements similar to 'Benchmarking Zero-Shot Robustness of Multimodal Foundation Models: A Pilot Study', how are underlying metrics structurally evaluated?",
-    "expected_answer": "ral, 3 synthetic distribution shifts, and 11 adversarial attacks. We use CLIP as a pilot study. We s",
-    "relevant_arxiv_ids": [
-      "2403.10499v1"
-    ],
-    "relevant_chunk_ids": [
-      "7c6ddebc-a7be-4777-9e48-fd3a59df175f"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_C_003",
-    "category": "hard_semantic",
-    "question": "In the context of recent advancements similar to 'Fairness, Welfare, and Equity in Personalized Pricing', how are underlying metrics structurally evaluated?",
-    "expected_answer": "Fairness, Welfare, and Equity in Personalized Pricing\n\nWe study the interplay of fairness, welfare, ",
-    "relevant_arxiv_ids": [
-      "2012.11066v2"
-    ],
-    "relevant_chunk_ids": [
-      "4cc13b6e-a51f-4ae9-b8e5-7949265355b0"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_C_004",
-    "category": "hard_semantic",
-    "question": "In the context of recent advancements similar to 'On the use of human reference data for evaluating automatic image descriptions', how are underlying metrics structurally evaluated?",
-    "expected_answer": "On the use of human reference data for evaluating automatic image descriptions\n\nAutomatic image desc",
-    "relevant_arxiv_ids": [
-      "2006.08792v1"
-    ],
-    "relevant_chunk_ids": [
-      "24c0e730-a6d7-408a-93cb-96bf6878492d"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_C_005",
-    "category": "hard_semantic",
-    "question": "In the context of recent advancements similar to 'VideoCon: Robust Video-Language Alignment via Contrast Captions', how are underlying metrics structurally evaluated?",
-    "expected_answer": "VideoCon: Robust Video-Language Alignment via Contrast Captions\n\nDespite being (pre)trained on a mas",
-    "relevant_arxiv_ids": [
-      "2311.10111v1"
-    ],
-    "relevant_chunk_ids": [
-      "35224e51-9f26-4cd2-b007-2d1f7cb67f01"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_C_006",
     "category": "hard_semantic",
     "question": "In the context of recent advancements similar to 'Efficient Benchmarking of Language Models', how are underlying metrics structurally evaluated?",
     "expected_answer": "der may change by merely removing a low-ranked model from the benchmark, and observe that a correct ",
@@ -318,15 +304,99 @@
     "difficulty": "hard"
   },
   {
-    "id": "rag_C_007",
+    "id": "rag_C_001",
     "category": "hard_semantic",
-    "question": "In the context of recent advancements similar to 'Bayesian policy selection using active inference', how are underlying metrics structurally evaluated?",
-    "expected_answer": "Bayesian policy selection using active inference\n\nLearning to take actions based on observations is ",
+    "question": "In the context of recent advancements similar to 'R-VQA: Learning Visual Relation Facts with Semantic Attention for Visual Question Answering', how are underlying metrics structurally evaluated?",
+    "expected_answer": "t based on the Visual Genome dataset via a semantic similarity module, in which each data consists o",
     "relevant_arxiv_ids": [
-      "1904.08149v2"
+      "1805.09701v2"
     ],
     "relevant_chunk_ids": [
-      "5cf72267-4b23-487c-aeb4-16d4ee03f523"
+      "be14d755-2942-4248-84b4-2da3a91037ad"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_C_002",
+    "category": "hard_semantic",
+    "question": "In the context of recent advancements similar to 'VideoCon: Robust Video-Language Alignment via Contrast Captions', how are underlying metrics structurally evaluated?",
+    "expected_answer": "VideoCon: Robust Video-Language Alignment via Contrast Captions\n\nDespite being (pre)trained on a mas",
+    "relevant_arxiv_ids": [
+      "2311.10111v1"
+    ],
+    "relevant_chunk_ids": [
+      "35224e51-9f26-4cd2-b007-2d1f7cb67f01"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_C_003",
+    "category": "hard_semantic",
+    "question": "In the context of recent advancements similar to 'Medical device surveillance with electronic health records', how are underlying metrics structurally evaluated?",
+    "expected_answer": " methods accurately extracted implant details and reports of complications and pain from electronic ",
+    "relevant_arxiv_ids": [
+      "1904.07640v1"
+    ],
+    "relevant_chunk_ids": [
+      "71ce81ed-672c-40e7-b9ee-c01066d73d2c"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_C_004",
+    "category": "hard_semantic",
+    "question": "In the context of recent advancements similar to 'Hierarchical Video-Moment Retrieval and Step-Captioning', how are underlying metrics structurally evaluated?",
+    "expected_answer": "ts of 3.4K text-video pairs from an instructional video dataset, where 1.1K videos have annotations ",
+    "relevant_arxiv_ids": [
+      "2303.16406v1"
+    ],
+    "relevant_chunk_ids": [
+      "a05a43ef-f1c8-48c9-bca2-be50e586cb4b"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_C_005",
+    "category": "hard_semantic",
+    "question": "In the context of recent advancements similar to 'Leveraging Multimodal Behavioral Analytics for Automated Job Interview Performance Assessment and Feedback', how are underlying metrics structurally evaluated?",
+    "expected_answer": "Leveraging Multimodal Behavioral Analytics for Automated Job Interview Performance Assessment and Fe",
+    "relevant_arxiv_ids": [
+      "2006.07909v2"
+    ],
+    "relevant_chunk_ids": [
+      "5a90905a-9643-4403-b2e5-999bf2a55fa9"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_C_006",
+    "category": "hard_semantic",
+    "question": "In the context of recent advancements similar to 'Projected Stochastic Gradient Langevin Algorithms for Constrained Sampling and Non-Convex Learning', how are underlying metrics structurally evaluated?",
+    "expected_answer": "T^{-1/4}(\\log T)^{1/2})$ from its target distribution in 1-Wasserstein distance. For optimization an",
+    "relevant_arxiv_ids": [
+      "2012.12137v1"
+    ],
+    "relevant_chunk_ids": [
+      "614edeea-0472-4d10-b5b1-a55eb1dab517"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_C_007",
+    "category": "hard_semantic",
+    "question": "In the context of recent advancements similar to 'Self-supervised Body Image Acquisition Using a Deep Neural Network for Sensorimotor Prediction', how are underlying metrics structurally evaluated?",
+    "expected_answer": "Self-supervised Body Image Acquisition Using a Deep Neural Network for Sensorimotor Prediction\n\nThis",
+    "relevant_arxiv_ids": [
+      "1906.00825v1"
+    ],
+    "relevant_chunk_ids": [
+      "a8482eca-a705-4f2c-ad05-def3ba060ec8"
     ],
     "answerable": true,
     "difficulty": "hard"
@@ -334,13 +404,13 @@
   {
     "id": "rag_C_008",
     "category": "hard_semantic",
-    "question": "In the context of recent advancements similar to 'Unsupervised Stylish Image Description Generation via Domain Layer Norm', how are underlying metrics structurally evaluated?",
-    "expected_answer": "main Layer Norm (DLN). Extensive experimental validation and user study on various stylish image des",
+    "question": "In the context of recent advancements similar to 'Text2Node: a Cross-Domain System for Mapping Arbitrary Phrases to a Taxonomy', how are underlying metrics structurally evaluated?",
+    "expected_answer": "lth records to generate an embedding that incorporates taxonomical medical knowledge to improve clin",
     "relevant_arxiv_ids": [
-      "1809.06214v1"
+      "1905.01958v1"
     ],
     "relevant_chunk_ids": [
-      "a3468a4d-7faa-4a93-a0e3-8f246fbde1c2"
+      "00217e3e-7e3c-4740-b5a2-338f593c817c"
     ],
     "answerable": true,
     "difficulty": "hard"
@@ -348,13 +418,13 @@
   {
     "id": "rag_C_009",
     "category": "hard_semantic",
-    "question": "In the context of recent advancements similar to 'Modular Blended Attention Network for Video Question Answering', how are underlying metrics structurally evaluated?",
-    "expected_answer": "Modular Blended Attention Network for Video Question Answering\n\nIn multimodal machine learning tasks",
+    "question": "In the context of recent advancements similar to 'Deep Learning with Heterogeneous Graph Embeddings for Mortality Prediction from Electronic Health Records', how are underlying metrics structurally evaluated?",
+    "expected_answer": " enhances predictive performance. We find that adding HGM to a CNN model increases the mortality pre",
     "relevant_arxiv_ids": [
-      "2311.12866v1"
+      "2012.14065v1"
     ],
     "relevant_chunk_ids": [
-      "0a690b42-a175-4d20-a6bf-723b68a93bbc"
+      "589efc7f-b312-4595-940e-640e60cf615c"
     ],
     "answerable": true,
     "difficulty": "hard"
@@ -362,13 +432,13 @@
   {
     "id": "rag_D_000",
     "category": "distractor",
-    "question": "Specifically in 'Robust Federated Training via Collaborative Machine Teaching using Trusted Instances', what is the primary learning paradigm?",
-    "expected_answer": "Robust Federated Training via Collaborative Machine Teaching using Trusted Instances\n\nFederated lear",
+    "question": "Specifically in '\"Is this an example image?\" -- Predicting the Relative Abstractness Level of Image and Text', what is the primary learning paradigm?",
+    "expected_answer": "\"Is this an example image?\" -- Predicting the Relative Abstractness Level of Image and Text\n\nSuccess",
     "relevant_arxiv_ids": [
-      "1905.02941v1"
+      "1901.07878v1"
     ],
     "relevant_chunk_ids": [
-      "4ff5dcba-a22a-4385-8b10-54bace727cfe"
+      "aa73a07a-8f49-4a1b-b6bc-7bf42777a25a"
     ],
     "answerable": true,
     "difficulty": "hard"
@@ -376,19 +446,89 @@
   {
     "id": "rag_D_001",
     "category": "distractor",
-    "question": "Specifically in 'Sparseout: Controlling Sparsity in Deep Networks', what is the primary learning paradigm?",
-    "expected_answer": " activations is favorable for language modelling performance while image classification benefits fro",
+    "question": "Specifically in 'MetaPred: Meta-Learning for Clinical Risk Prediction with Limited Patient Electronic Health Records', what is the primary learning paradigm?",
+    "expected_answer": "MetaPred: Meta-Learning for Clinical Risk Prediction with Limited Patient Electronic Health Records\n",
     "relevant_arxiv_ids": [
-      "1904.08050v1"
+      "1905.03218v1"
     ],
     "relevant_chunk_ids": [
-      "e4e8c207-6a35-4cd7-ad8a-6f107b616748"
+      "eab17ed8-ab19-4f6e-adcf-dd8b8dbd8a3e"
     ],
     "answerable": true,
     "difficulty": "hard"
   },
   {
     "id": "rag_D_002",
+    "category": "distractor",
+    "question": "Specifically in 'Learning Contextual Causality from Time-consecutive Images', what is the primary learning paradigm?",
+    "expected_answer": "Learning Contextual Causality from Time-consecutive Images\n\nCausality knowledge is crucial for many ",
+    "relevant_arxiv_ids": [
+      "2012.07138v1"
+    ],
+    "relevant_chunk_ids": [
+      "8beec6f0-bbfe-4117-804d-00bce1a48f53"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_D_003",
+    "category": "distractor",
+    "question": "Specifically in 'Multimodal Deep Learning for Scientific Imaging Interpretation', what is the primary learning paradigm?",
+    "expected_answer": "Multimodal Deep Learning for Scientific Imaging Interpretation\n\nIn the domain of scientific imaging,",
+    "relevant_arxiv_ids": [
+      "2309.12460v2"
+    ],
+    "relevant_chunk_ids": [
+      "a0f66d9d-5756-442c-8973-b20f8421833f"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_D_004",
+    "category": "distractor",
+    "question": "Specifically in 'RT-1: Robotics Transformer for Real-World Control at Scale', what is the primary learning paradigm?",
+    "expected_answer": "RT-1: Robotics Transformer for Real-World Control at Scale\n\nBy transferring knowledge from large, di",
+    "relevant_arxiv_ids": [
+      "2212.06817v2"
+    ],
+    "relevant_chunk_ids": [
+      "c1c68450-578d-43aa-9e8c-b12258675ca3"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_D_005",
+    "category": "distractor",
+    "question": "Specifically in 'Multimodal One-Shot Learning of Speech and Images', what is the primary learning paradigm?",
+    "expected_answer": "Multimodal One-Shot Learning of Speech and Images\n\nImagine a robot is shown new concepts visually to",
+    "relevant_arxiv_ids": [
+      "1811.03875v2"
+    ],
+    "relevant_chunk_ids": [
+      "ed011920-037e-49a8-af6b-59e38b347a31"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_D_006",
+    "category": "distractor",
+    "question": "Specifically in 'Compliance Generation for Privacy Documents under GDPR: A Roadmap for Implementing Automation and Machine Learning', what is the primary learning paradigm?",
+    "expected_answer": "Compliance Generation for Privacy Documents under GDPR: A Roadmap for Implementing Automation and Ma",
+    "relevant_arxiv_ids": [
+      "2012.12718v1"
+    ],
+    "relevant_chunk_ids": [
+      "7d8fc1db-1986-4a65-a01f-e5500e7d5837"
+    ],
+    "answerable": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "rag_D_007",
     "category": "distractor",
     "question": "Specifically in 'Bayesian policy selection using active inference', what is the primary learning paradigm?",
     "expected_answer": "Bayesian policy selection using active inference\n\nLearning to take actions based on observations is ",
@@ -402,85 +542,15 @@
     "difficulty": "hard"
   },
   {
-    "id": "rag_D_003",
-    "category": "distractor",
-    "question": "Specifically in 'Medical device surveillance with electronic health records', what is the primary learning paradigm?",
-    "expected_answer": "Medical device surveillance with electronic health records\n\nPost-market medical device surveillance ",
-    "relevant_arxiv_ids": [
-      "1904.07640v1"
-    ],
-    "relevant_chunk_ids": [
-      "8ce9d821-b390-4bcc-8c31-14e1b5826c6e"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_D_004",
-    "category": "distractor",
-    "question": "Specifically in 'From Words to Sentences: A Progressive Learning Approach for Zero-resource Machine Translation with Visual Pivots', what is the primary learning paradigm?",
-    "expected_answer": "From Words to Sentences: A Progressive Learning Approach for Zero-resource Machine Translation with ",
-    "relevant_arxiv_ids": [
-      "1906.00872v1"
-    ],
-    "relevant_chunk_ids": [
-      "87a022f7-635a-4435-a9e1-e82ae3a3e2a7"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_D_005",
-    "category": "distractor",
-    "question": "Specifically in 'Visual Referring Expression Recognition: What Do Systems Actually Learn?', what is the primary learning paradigm?",
-    "expected_answer": "precision of 84.2% in top-2 predictions. These surprisingly positive results for what should be defi",
-    "relevant_arxiv_ids": [
-      "1805.11818v1"
-    ],
-    "relevant_chunk_ids": [
-      "fa45b5f9-5235-4cab-9843-1328c8e01f52"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_D_006",
-    "category": "distractor",
-    "question": "Specifically in 'Robust Federated Training via Collaborative Machine Teaching using Trusted Instances', what is the primary learning paradigm?",
-    "expected_answer": "uate for learning. In the proposed collaborative machine teaching method, these trusted instances gu",
-    "relevant_arxiv_ids": [
-      "1905.02941v1"
-    ],
-    "relevant_chunk_ids": [
-      "46ed36b8-7080-4b9a-86fc-9b970fa3d5a2"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
-    "id": "rag_D_007",
-    "category": "distractor",
-    "question": "Specifically in 'DNN Architecture for High Performance Prediction on Natural Videos Loses Submodule's Ability to Learn Discrete-World Dataset', what is the primary learning paradigm?",
-    "expected_answer": "DNN Architecture for High Performance Prediction on Natural Videos Loses Submodule's Ability to Lear",
-    "relevant_arxiv_ids": [
-      "1904.07969v1"
-    ],
-    "relevant_chunk_ids": [
-      "ed36d1b4-8865-40e6-98c6-2442dababed4"
-    ],
-    "answerable": true,
-    "difficulty": "hard"
-  },
-  {
     "id": "rag_D_008",
     "category": "distractor",
-    "question": "Specifically in 'Incorporating Symbolic Sequential Modeling for Speech Enhancement', what is the primary learning paradigm?",
-    "expected_answer": "Incorporating Symbolic Sequential Modeling for Speech Enhancement\n\nIn a noisy environment, a lossy s",
+    "question": "Specifically in 'CALVIN: A Benchmark for Language-Conditioned Policy Learning for Long-Horizon Robot Manipulation Tasks', what is the primary learning paradigm?",
+    "expected_answer": "-language task datasets and supports flexible specification of sensor suites. We evaluate the agents",
     "relevant_arxiv_ids": [
-      "1904.13142v3"
+      "2112.03227v4"
     ],
     "relevant_chunk_ids": [
-      "7aa85666-ed3d-4a7d-85f0-0063e932cb30"
+      "c28c1960-3f88-4e01-ada2-e8691cb05310"
     ],
     "answerable": true,
     "difficulty": "hard"
@@ -488,13 +558,13 @@
   {
     "id": "rag_D_009",
     "category": "distractor",
-    "question": "Specifically in 'Single-level Optimization For Differential Architecture Search', what is the primary learning paradigm?",
-    "expected_answer": "Single-level Optimization For Differential Architecture Search\n\nIn this paper, we point out that dif",
+    "question": "Specifically in 'Robust Fine-Tuning of Vision-Language Models for Domain Generalization', what is the primary learning paradigm?",
+    "expected_answer": "w-shot fine-tuning of the popular vision-language foundation model CLIP and evaluate its performance",
     "relevant_arxiv_ids": [
-      "2012.11337v1"
+      "2311.02236v1"
     ],
     "relevant_chunk_ids": [
-      "6534c412-0b5e-4487-9207-929b5850df72"
+      "0fba4335-c16e-46b0-a9e5-a79f62b8dd12"
     ],
     "answerable": true,
     "difficulty": "hard"

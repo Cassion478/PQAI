@@ -49,8 +49,16 @@ class SourceItem(BaseModel):
 class AskRequest(BaseModel):
     query: str = Field(..., min_length=1, description="The question to ask")
     top_k: int = Field(5, ge=1, le=20, description="Number of chunks to provide as context to the LLM")
+    session_id: Optional[str] = Field(None, description="Optional session ID for multi-turn conversation memory")
 
 class AskResponse(BaseModel):
     query: str
     answer: str
     sources: List[SourceItem]
+
+class HealthResponse(BaseModel):
+    status: str
+
+class ReadinessResponse(BaseModel):
+    status: str
+    checks: dict[str, str]

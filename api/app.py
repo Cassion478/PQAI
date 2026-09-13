@@ -4,11 +4,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.responses import StreamingResponse
 import psycopg
 from psycopg_pool import ConnectionPool
 
-from api.schemas import SearchRequest, SearchResponse, SearchResultItem, RetrievalMode, AskRequest, AskResponse
+from api.schemas import (
+    SearchRequest, SearchResponse, SearchResultItem, RetrievalMode, 
+    AskRequest, AskResponse, HealthResponse, ReadinessResponse
+)
 from db.migrate import get_conn_info
 from ingestion.embedding import EmbeddingService
 from retrieval.vector_search import VectorSearchService, VectorRepository
@@ -20,6 +24,15 @@ from retrieval.cross_encoder import CrossEncoderService
 from generation.llm_service import LLMService
 from generation.context_builder import ContextBuilder
 from generation.rag_service import RAGService
+from utils.telemetry import new_span
+from api.errors import (
+    build_sse_error,
+    raise_http_error,
+    handle_psycopg_error,
+    handle_runtime_error,
+    handle_value_error,
+    handle_unexpected_error,
+)
 
 logger = logging.getLogger("api")
 
@@ -46,14 +59,25 @@ async def lifespan(app: FastAPI):
         embedding_service = EmbeddingService()
         cross_encoder = CrossEncoderService()
         reranker = Reranker(cross_encoder)
-        
+
         # M6: Initialize LLM Service once
         llm_service = LLMService()
+
+        from generation.memory import ConversationMemory
+        from generation.query_rewriter import QueryRewriter
+        from retrieval.cache import RetrievalCache
+
+        memory_service = ConversationMemory()
+        query_rewriter = QueryRewriter(llm_service)
+        retrieval_cache = RetrievalCache()
 
         services["pool"] = pool
         services["embedding"] = embedding_service
         services["reranker"] = reranker
         services["llm_service"] = llm_service
+        services["memory"] = memory_service
+        services["query_rewriter"] = query_rewriter
+        services["retrieval_cache"] = retrieval_cache
 
         logger.info("API services initialized successfully.")
         yield
@@ -69,9 +93,27 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-@app.get("/health")
+from fastapi.responses import JSONResponse
+from utils.config import get_config
+
+@app.get("/health", response_model=HealthResponse)
 def health_check():
-    # Verify DB connectivity using the pool
+    """
+    Liveness probe. Determines if the application process is running.
+    Does not check external dependencies.
+    """
+    return HealthResponse(status="ok")
+
+@app.get("/ready", response_model=ReadinessResponse)
+def readiness_check():
+    """
+    Readiness probe. Determines if the application can serve RAG requests
+    by verifying critical dependencies (PostgreSQL and LLM configuration).
+    """
+    checks = {"database": "ok", "llm": "ok"}
+    is_ready = True
+
+    # 1. Database Check
     try:
         pool = services.get("pool")
         if not pool:
@@ -80,10 +122,29 @@ def health_check():
             with conn.cursor() as cur:
                 cur.execute("SELECT 1")
     except Exception as e:
-        logger.error(f"Health check failed: {e}")
-        raise HTTPException(status_code=503, detail="Database unavailable")
+        logger.error(f"Readiness check failed (database): {type(e).__name__}")
+        checks["database"] = "error"
+        is_ready = False
 
-    return {"status": "ok"}
+    # 2. LLM Configuration Check
+    try:
+        # get_config() validates the current environment against AppConfig rules,
+        # ensuring required API keys and provider models are correctly set.
+        get_config()
+        # Additionally, verify the LLMService was successfully initialized in lifespan
+        if not services.get("llm_service"):
+            raise Exception("LLMService not initialized")
+    except Exception as e:
+        logger.error(f"Readiness check failed (llm): {type(e).__name__}")
+        checks["llm"] = "error"
+        is_ready = False
+
+    status_str = "ready" if is_ready else "not_ready"
+    response_obj = ReadinessResponse(status=status_str, checks=checks)
+
+    if not is_ready:
+        return JSONResponse(status_code=503, content=response_obj.model_dump())
+    return response_obj
 
 @app.post("/search", response_model=SearchResponse)
 def search(request: SearchRequest):
@@ -204,13 +265,14 @@ def ask(request: AskRequest):
     if not pool:
         raise HTTPException(status_code=500, detail="Database pool not initialized")
 
+    span = new_span()
     try:
         with pool.connection() as conn:
             vector_repo = VectorRepository(conn=conn)
             vector_service = VectorSearchService(embedding_service=services["embedding"], repository=vector_repo)
             keyword_repo = KeywordRepository(conn=conn)
             keyword_service = KeywordSearchService(repository=keyword_repo)
-            
+
             sibling_hybrid_service = SiblingExpansionHybridSearchService(
                 conn=conn,
                 vector_service=vector_service,
@@ -222,21 +284,93 @@ def ask(request: AskRequest):
                 sibling_hybrid_service=sibling_hybrid_service,
                 reranker=services["reranker"],
                 context_builder=context_builder,
-                llm_service=services["llm_service"]
+                llm_service=services["llm_service"],
+                memory=services["memory"],
+                query_rewriter=services["query_rewriter"],
+                retrieval_cache=services["retrieval_cache"]
             )
 
-            response = rag_service.answer(request)
+            response = rag_service.answer(request, span=span)
+            span.end()
+            span.emit()
             return response
-            
+
     except psycopg.Error as e:
-        logger.error(f"Database error during ask: {e}")
-        raise HTTPException(status_code=500, detail="Internal database error")
+        code = handle_psycopg_error(e, span=span, context="/ask")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
     except ValueError as e:
-        logger.warning(f"Validation error: {e}")
-        raise HTTPException(status_code=400, detail=str(e))
+        code = handle_value_error(e, span=span, context="/ask")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
     except RuntimeError as e:
-        logger.error(f"LLM Generation Error: {e}")
-        raise HTTPException(status_code=502, detail=str(e))
+        code = handle_runtime_error(e, span=span, context="/ask")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
     except Exception as e:
-        logger.error(f"Unexpected error during ask: {e}")
-        raise HTTPException(status_code=500, detail="Internal server error")
+        code = handle_unexpected_error(e, span=span, context="/ask")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
+
+@app.post("/chat")
+def chat(request: AskRequest):
+    """
+    Streaming RAG Endpoint: Same as /ask, but streams the response via Server-Sent Events (SSE).
+    """
+    pool: ConnectionPool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+
+    span = new_span()
+
+    def sse_generator():
+        try:
+            with pool.connection() as conn:
+                vector_repo = VectorRepository(conn=conn)
+                vector_service = VectorSearchService(embedding_service=services["embedding"], repository=vector_repo)
+                keyword_repo = KeywordRepository(conn=conn)
+                keyword_service = KeywordSearchService(repository=keyword_repo)
+
+                sibling_hybrid_service = SiblingExpansionHybridSearchService(
+                    conn=conn,
+                    vector_service=vector_service,
+                    keyword_service=keyword_service,
+                )
+                context_builder = ContextBuilder(conn=conn)
+
+                rag_service = RAGService(
+                    sibling_hybrid_service=sibling_hybrid_service,
+                    reranker=services["reranker"],
+                    context_builder=context_builder,
+                    llm_service=services["llm_service"],
+                    memory=services["memory"],
+                    query_rewriter=services["query_rewriter"],
+                    retrieval_cache=services["retrieval_cache"]
+                )
+
+                for event in rag_service.stream_answer(request, span=span):
+                    yield f"event: {event['event']}\ndata: {event['data']}\n\n"
+
+        except psycopg.Error as e:
+            code = handle_psycopg_error(e, span=span, context="/chat")
+            yield build_sse_error(code, request_id=span.request_id)
+        except ValueError as e:
+            code = handle_value_error(e, span=span, context="/chat")
+            yield build_sse_error(code, request_id=span.request_id)
+        except RuntimeError as e:
+            code = handle_runtime_error(e, span=span, context="/chat")
+            yield build_sse_error(code, request_id=span.request_id)
+        except Exception as e:
+            code = handle_unexpected_error(e, span=span, context="/chat")
+            yield build_sse_error(code, request_id=span.request_id)
+        finally:
+            # Emit exactly one telemetry record per streaming request
+            span.end()
+            span.emit()
+
+    return StreamingResponse(sse_generator(), media_type="text/event-stream")
+

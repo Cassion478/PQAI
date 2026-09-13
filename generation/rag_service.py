@@ -7,6 +7,7 @@ from generation.context_builder import ContextBuilder
 from generation.llm_service import LLMService
 from generation.memory import ConversationMemory
 from generation.query_rewriter import QueryRewriter
+from retrieval.cache import RetrievalCache
 
 logger = logging.getLogger("generation.rag")
 
@@ -63,7 +64,8 @@ class RAGService:
         context_builder: ContextBuilder,
         llm_service: LLMService,
         memory: ConversationMemory,
-        query_rewriter: QueryRewriter
+        query_rewriter: QueryRewriter,
+        retrieval_cache: RetrievalCache
     ):
         self.sibling_hybrid_service = sibling_hybrid_service
         self.reranker = reranker
@@ -71,6 +73,7 @@ class RAGService:
         self.llm_service = llm_service
         self.memory = memory
         self.query_rewriter = query_rewriter
+        self.retrieval_cache = retrieval_cache
 
     def answer(self, request: AskRequest) -> AskResponse:
         # M7: Query Rewriting for Multi-turn
@@ -79,14 +82,22 @@ class RAGService:
             history = self.memory.get_history(request.session_id)
             search_query = self.query_rewriter.rewrite(request.query, history)
 
-        # 1. Candidate Retrieval (Overfetch)
+        # M9: Retrieval Cache
         candidate_k = max(request.top_k * 4, 50)
+        norm_query = self.retrieval_cache.normalize_query(search_query)
+        cache_key = self.retrieval_cache.generate_key(norm_query, request.top_k, candidate_k)
 
-        # We explicitly use the sibling expansion hybrid service for the RAG pipeline
-        raw_results = self.sibling_hybrid_service.search(search_query, candidate_k)
+        reranked_results = self.retrieval_cache.get(cache_key)
+        if reranked_results is None:
+            # 1. Candidate Retrieval (Overfetch)
+            # We explicitly use the sibling expansion hybrid service for the RAG pipeline
+            raw_results = self.sibling_hybrid_service.search(search_query, candidate_k)
 
-        # 2. Rerank
-        reranked_results = self.reranker.rerank(search_query, raw_results, request.top_k)
+            # 2. Rerank
+            reranked_results = self.reranker.rerank(search_query, raw_results, request.top_k)
+
+            # Save to cache
+            self.retrieval_cache.set(cache_key, reranked_results)
 
         # 3. Context Construction
         context_text, sources = self.context_builder.build(reranked_results)
@@ -117,12 +128,21 @@ class RAGService:
                 history = self.memory.get_history(request.session_id)
                 search_query = self.query_rewriter.rewrite(request.query, history)
 
-            # 1. Candidate Retrieval (Overfetch)
+            # M9: Retrieval Cache
             candidate_k = max(request.top_k * 4, 50)
-            raw_results = self.sibling_hybrid_service.search(search_query, candidate_k)
+            norm_query = self.retrieval_cache.normalize_query(search_query)
+            cache_key = self.retrieval_cache.generate_key(norm_query, request.top_k, candidate_k)
 
-            # 2. Rerank
-            reranked_results = self.reranker.rerank(search_query, raw_results, request.top_k)
+            reranked_results = self.retrieval_cache.get(cache_key)
+            if reranked_results is None:
+                # 1. Candidate Retrieval (Overfetch)
+                raw_results = self.sibling_hybrid_service.search(search_query, candidate_k)
+
+                # 2. Rerank
+                reranked_results = self.reranker.rerank(search_query, raw_results, request.top_k)
+
+                # Save to cache
+                self.retrieval_cache.set(cache_key, reranked_results)
 
             # 3. Context Construction
             context_text, sources = self.context_builder.build(reranked_results)

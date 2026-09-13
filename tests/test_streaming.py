@@ -80,7 +80,9 @@ class TestStreaming(unittest.TestCase):
         mock_gen_stream.return_value = ["chunk 1", "", "chunk 2"]
 
         # Test directly
-        rag = RAGService(MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock())
+        mock_cache = MagicMock()
+        mock_cache.get.return_value = None
+        rag = RAGService(MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock(), mock_cache)
         rag.context_builder.build.return_value = ("context", [])
 
         # Setup mock dependencies

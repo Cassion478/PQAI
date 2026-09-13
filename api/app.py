@@ -53,8 +53,11 @@ async def lifespan(app: FastAPI):
 
         from generation.memory import ConversationMemory
         from generation.query_rewriter import QueryRewriter
+        from retrieval.cache import RetrievalCache
+
         memory_service = ConversationMemory()
         query_rewriter = QueryRewriter(llm_service)
+        retrieval_cache = RetrievalCache()
 
         services["pool"] = pool
         services["embedding"] = embedding_service
@@ -62,6 +65,7 @@ async def lifespan(app: FastAPI):
         services["llm_service"] = llm_service
         services["memory"] = memory_service
         services["query_rewriter"] = query_rewriter
+        services["retrieval_cache"] = retrieval_cache
 
         logger.info("API services initialized successfully.")
         yield
@@ -232,7 +236,8 @@ def ask(request: AskRequest):
                 context_builder=context_builder,
                 llm_service=services["llm_service"],
                 memory=services["memory"],
-                query_rewriter=services["query_rewriter"]
+                query_rewriter=services["query_rewriter"],
+                retrieval_cache=services["retrieval_cache"]
             )
 
             response = rag_service.answer(request)
@@ -281,7 +286,8 @@ def chat(request: AskRequest):
                     context_builder=context_builder,
                     llm_service=services["llm_service"],
                     memory=services["memory"],
-                    query_rewriter=services["query_rewriter"]
+                    query_rewriter=services["query_rewriter"],
+                    retrieval_cache=services["retrieval_cache"]
                 )
 
                 for event in rag_service.stream_answer(request):

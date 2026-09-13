@@ -83,7 +83,9 @@ class TestMultiTurn(unittest.TestCase):
         self.query_rewriter.rewrite = MagicMock(return_value="REWRITTEN_QUERY")
         self.memory.add_turn("sess_int", "q1", "a1")
         
-        rag = RAGService(mock_sibling, mock_rerank, mock_cb, self.llm, self.memory, self.query_rewriter)
+        mock_cache = MagicMock()
+        mock_cache.get.return_value = None
+        rag = RAGService(mock_sibling, mock_rerank, mock_cb, self.llm, self.memory, self.query_rewriter, mock_cache)
         
         request = AskRequest(query="it?", session_id="sess_int", top_k=5)
         

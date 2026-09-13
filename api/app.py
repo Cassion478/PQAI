@@ -4,7 +4,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.responses import StreamingResponse
 import psycopg
 from psycopg_pool import ConnectionPool
 
@@ -46,7 +47,7 @@ async def lifespan(app: FastAPI):
         embedding_service = EmbeddingService()
         cross_encoder = CrossEncoderService()
         reranker = Reranker(cross_encoder)
-        
+
         # M6: Initialize LLM Service once
         llm_service = LLMService()
 
@@ -210,7 +211,7 @@ def ask(request: AskRequest):
             vector_service = VectorSearchService(embedding_service=services["embedding"], repository=vector_repo)
             keyword_repo = KeywordRepository(conn=conn)
             keyword_service = KeywordSearchService(repository=keyword_repo)
-            
+
             sibling_hybrid_service = SiblingExpansionHybridSearchService(
                 conn=conn,
                 vector_service=vector_service,
@@ -227,7 +228,7 @@ def ask(request: AskRequest):
 
             response = rag_service.answer(request)
             return response
-            
+
     except psycopg.Error as e:
         logger.error(f"Database error during ask: {e}")
         raise HTTPException(status_code=500, detail="Internal database error")
@@ -240,3 +241,53 @@ def ask(request: AskRequest):
     except Exception as e:
         logger.error(f"Unexpected error during ask: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
+
+@app.post("/chat")
+def chat(request: AskRequest):
+    """
+    Streaming RAG Endpoint: Same as /ask, but streams the response via Server-Sent Events (SSE).
+    """
+    pool: ConnectionPool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+
+    def sse_generator():
+        try:
+            with pool.connection() as conn:
+                vector_repo = VectorRepository(conn=conn)
+                vector_service = VectorSearchService(embedding_service=services["embedding"], repository=vector_repo)
+                keyword_repo = KeywordRepository(conn=conn)
+                keyword_service = KeywordSearchService(repository=keyword_repo)
+
+                sibling_hybrid_service = SiblingExpansionHybridSearchService(
+                    conn=conn,
+                    vector_service=vector_service,
+                    keyword_service=keyword_service,
+                )
+                context_builder = ContextBuilder(conn=conn)
+
+                rag_service = RAGService(
+                    sibling_hybrid_service=sibling_hybrid_service,
+                    reranker=services["reranker"],
+                    context_builder=context_builder,
+                    llm_service=services["llm_service"]
+                )
+
+                for event in rag_service.stream_answer(request):
+                    yield f"event: {event['event']}\ndata: {event['data']}\n\n"
+
+        except psycopg.Error as e:
+            logger.error(f"Database error during chat: {e}")
+            yield f"event: error\ndata: \"Internal database error\"\n\n"
+        except ValueError as e:
+            logger.warning(f"Validation error: {e}")
+            yield f"event: error\ndata: \"Validation error\"\n\n"
+        except RuntimeError as e:
+            logger.error(f"LLM Generation Error: {e}")
+            yield f"event: error\ndata: \"Generation error\"\n\n"
+        except Exception as e:
+            logger.error(f"Unexpected error during chat: {e}")
+            yield f"event: error\ndata: \"Internal server error\"\n\n"
+
+    return StreamingResponse(sse_generator(), media_type="text/event-stream")
+

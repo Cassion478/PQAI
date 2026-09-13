@@ -8,11 +8,11 @@ logger = logging.getLogger(__name__)
 class LLMService:
     def __init__(self, role: str = "generator"):
         self.role = role.upper() # "GENERATOR" or "JUDGE"
-        
+
         # Check specific config first
         self.provider = os.getenv(f"{self.role}_PROVIDER")
         self.model_name = os.getenv(f"{self.role}_MODEL")
-        
+
         # Fallback to general LLM config
         if not self.provider:
             self.provider = os.getenv("LLM_PROVIDER")
@@ -32,7 +32,7 @@ class LLMService:
                 self.provider = "mock"
 
         self.provider = self.provider.lower()
-        
+
         if self.provider == "gemini":
             from google import genai
             self.client = genai.Client(api_key=self.gemini_api_key)
@@ -41,6 +41,14 @@ class LLMService:
             from openai import OpenAI
             self.client = OpenAI(api_key=self.openai_api_key)
             self.model_name = self.model_name or "gpt-4o-mini"
+        elif self.provider == "openrouter":
+            from openai import OpenAI
+            self.openrouter_api_key = os.getenv("OPENROUTER_API_KEY")
+            self.client = OpenAI(
+                base_url="https://openrouter.ai/api/v1",
+                api_key=self.openrouter_api_key,
+            )
+            self.model_name = self.model_name or "openai/gpt-4o-mini"
         elif self.provider == "ollama":
             self.base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip('/')
             self.model_name = self.model_name or "mistral:latest"
@@ -58,7 +66,7 @@ class LLMService:
         }
         if json_mode:
             payload["format"] = "json"
-            
+
         response = requests.post(url, json=payload, timeout=120)
         response.raise_for_status()
         return response.json().get("response", "")
@@ -76,7 +84,7 @@ class LLMService:
                 f"Context:\n{context}\n\n"
                 f"Question:\n{query}"
             )
-        
+
         if not self.client:
             return f"This is a mock response because no valid provider was found. I would have answered: {query}"
 
@@ -90,7 +98,7 @@ class LLMService:
                             contents=prompt
                         )
                         return response.text
-                    elif self.provider == "openai":
+                    elif self.provider == "openai" or self.provider == "openrouter":
                         response = self.client.chat.completions.create(
                             model=self.model_name,
                             messages=[
@@ -103,7 +111,7 @@ class LLMService:
                     elif self.provider == "ollama":
                         # JSON formatting is beneficial for judge calls
                         return self._generate_ollama(prompt, json_mode=is_judge)
-                        
+
                 except Exception as e:
                     if "429" in str(e) and attempt < 2:
                         logger.warning(f"Rate limit hit. Retrying in 15 seconds... (Attempt {attempt+1}/3)")
@@ -113,3 +121,57 @@ class LLMService:
         except Exception as e:
             logger.error(f"LLM generation failed: {e}")
             return f"LLM generation failed: {e}"
+
+    def generate_stream(self, query: str, context: str):
+        prompt = (
+            f"You are a scientific research assistant.\n"
+            f"Use the following retrieved context to answer the question.\n"
+            f"If the context does not contain the answer, politely state that you do not have enough information.\n\n"
+            f"Context:\n{context}\n\n"
+            f"Question:\n{query}"
+        )
+
+        if not self.client:
+            yield "This is a mock streamed response."
+            return
+
+        try:
+            if self.provider == "gemini":
+                response = self.client.models.generate_content_stream(
+                    model=self.model_name,
+                    contents=prompt
+                )
+                for chunk in response:
+                    if chunk.text:
+                        yield chunk.text
+            elif self.provider == "openai" or self.provider == "openrouter":
+                response = self.client.chat.completions.create(
+                    model=self.model_name,
+                    messages=[
+                        {"role": "system", "content": "You are a helpful research assistant."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    temperature=0.0,
+                    stream=True
+                )
+                for chunk in response:
+                    if chunk.choices and chunk.choices[0].delta and chunk.choices[0].delta.content:
+                        yield chunk.choices[0].delta.content
+            elif self.provider == "ollama":
+                url = f"{self.base_url}/api/generate"
+                payload = {
+                    "model": self.model_name,
+                    "prompt": prompt,
+                    "stream": True
+                }
+                import json
+                response = requests.post(url, json=payload, stream=True, timeout=120)
+                response.raise_for_status()
+                for line in response.iter_lines():
+                    if line:
+                        data = json.loads(line)
+                        if "response" in data:
+                            yield data["response"]
+        except Exception as e:
+            logger.error(f"LLM streaming failed: {e}")
+            yield "\n[Error: Provider streaming failed. Please try again.]"

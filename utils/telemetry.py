@@ -53,6 +53,8 @@ class RequestSpan:
     source_count: int = 0
     success: bool = True
     error_category: Optional[str] = None
+    fallback_used: bool = False
+    fallback_provider: Optional[str] = None
 
     # --- Lifecycle ---
 
@@ -154,7 +156,10 @@ class RequestSpan:
             "provider": self.provider,
             "model": self.model,
             "source_count": self.source_count,
+            "fallback_used": self.fallback_used,
         }
+        if self.fallback_used and self.fallback_provider:
+            payload["fallback_provider"] = self.fallback_provider
         if not self.success:
             payload["error_category"] = self.error_category
 

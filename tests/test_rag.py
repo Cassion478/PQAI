@@ -64,13 +64,17 @@ class TestRAGService(unittest.TestCase):
         self.mock_sibling_hybrid = MagicMock()
         self.mock_reranker = MagicMock()
         self.mock_context_builder = MagicMock()
-        self.mock_llm = MagicMock()
-        
+        self.mock_llm = MagicMock(spec=LLMService)
+        self.mock_memory = MagicMock()
+        self.mock_query_rewriter = MagicMock()
+
         self.rag_service = RAGService(
             sibling_hybrid_service=self.mock_sibling_hybrid,
             reranker=self.mock_reranker,
             context_builder=self.mock_context_builder,
-            llm_service=self.mock_llm
+            llm_service=self.mock_llm,
+            memory=self.mock_memory,
+            query_rewriter=self.mock_query_rewriter
         )
         
     def test_answer_flow(self):

@@ -5,6 +5,8 @@ from retrieval.sibling_expansion import SiblingExpansionHybridSearchService
 from retrieval.reranker import Reranker
 from generation.context_builder import ContextBuilder
 from generation.llm_service import LLMService
+from generation.memory import ConversationMemory
+from generation.query_rewriter import QueryRewriter
 
 logger = logging.getLogger("generation.rag")
 
@@ -59,22 +61,32 @@ class RAGService:
         sibling_hybrid_service: SiblingExpansionHybridSearchService,
         reranker: Reranker,
         context_builder: ContextBuilder,
-        llm_service: LLMService
+        llm_service: LLMService,
+        memory: ConversationMemory,
+        query_rewriter: QueryRewriter
     ):
         self.sibling_hybrid_service = sibling_hybrid_service
         self.reranker = reranker
         self.context_builder = context_builder
         self.llm_service = llm_service
+        self.memory = memory
+        self.query_rewriter = query_rewriter
 
     def answer(self, request: AskRequest) -> AskResponse:
+        # M7: Query Rewriting for Multi-turn
+        search_query = request.query
+        if getattr(request, "session_id", None):
+            history = self.memory.get_history(request.session_id)
+            search_query = self.query_rewriter.rewrite(request.query, history)
+
         # 1. Candidate Retrieval (Overfetch)
         candidate_k = max(request.top_k * 4, 50)
 
         # We explicitly use the sibling expansion hybrid service for the RAG pipeline
-        raw_results = self.sibling_hybrid_service.search(request.query, candidate_k)
+        raw_results = self.sibling_hybrid_service.search(search_query, candidate_k)
 
         # 2. Rerank
-        reranked_results = self.reranker.rerank(request.query, raw_results, request.top_k)
+        reranked_results = self.reranker.rerank(search_query, raw_results, request.top_k)
 
         # 3. Context Construction
         context_text, sources = self.context_builder.build(reranked_results)
@@ -86,6 +98,10 @@ class RAGService:
         # 4b. Citation Validation
         answer_text = CitationValidator.filter_invalid_citations(answer_text, max_source_id)
 
+        # M7: Save to memory
+        if getattr(request, "session_id", None):
+            self.memory.add_turn(request.session_id, request.query, answer_text)
+
         # 5. Build Response
         return AskResponse(
             query=request.query,
@@ -95,12 +111,18 @@ class RAGService:
 
     def stream_answer(self, request: AskRequest):
         try:
+            # M7: Query Rewriting for Multi-turn
+            search_query = request.query
+            if getattr(request, "session_id", None):
+                history = self.memory.get_history(request.session_id)
+                search_query = self.query_rewriter.rewrite(request.query, history)
+
             # 1. Candidate Retrieval (Overfetch)
             candidate_k = max(request.top_k * 4, 50)
-            raw_results = self.sibling_hybrid_service.search(request.query, candidate_k)
+            raw_results = self.sibling_hybrid_service.search(search_query, candidate_k)
 
             # 2. Rerank
-            reranked_results = self.reranker.rerank(request.query, raw_results, request.top_k)
+            reranked_results = self.reranker.rerank(search_query, raw_results, request.top_k)
 
             # 3. Context Construction
             context_text, sources = self.context_builder.build(reranked_results)
@@ -114,12 +136,18 @@ class RAGService:
             }
 
             # 5. LLM Generation Streaming with Validation
+            full_answer = ""
             raw_stream = self.llm_service.generate_stream(request.query, context_text)
             for chunk in CitationValidator.stream_filter(raw_stream, max_source_id):
+                full_answer += chunk
                 yield {
                     "event": "token",
                     "data": json.dumps(chunk)
                 }
+
+            # M7: Save to memory
+            if getattr(request, "session_id", None):
+                self.memory.add_turn(request.session_id, request.query, full_answer)
 
             # 6. Yield Done Event
             yield {

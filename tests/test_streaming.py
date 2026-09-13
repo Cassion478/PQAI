@@ -9,14 +9,14 @@ from api.schemas import SourceItem
 class TestStreaming(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
-        
+
         self.patcher = patch("api.app.services")
         self.mock_services = self.patcher.start()
         self.pool_mock = MagicMock()
         self.conn_mock = MagicMock()
         self.conn_mock.__enter__.return_value = self.conn_mock
         self.pool_mock.connection.return_value = self.conn_mock
-        
+
         self.mock_services.get.side_effect = lambda k: self.pool_mock if k == "pool" else MagicMock()
         self.mock_services.__getitem__.side_effect = lambda k: MagicMock()
 
@@ -30,17 +30,17 @@ class TestStreaming(unittest.TestCase):
             yield {"event": "token", "data": json.dumps("Hello")}
             yield {"event": "token", "data": json.dumps(" world")}
             yield {"event": "done", "data": "{}"}
-            
+
         mock_stream_answer.side_effect = fake_stream
 
         response = self.client.post("/chat", json={"query": "test query", "top_k": 5})
         self.assertEqual(response.status_code, 200)
         self.assertTrue("text/event-stream" in response.headers["content-type"])
-        
+
         content = response.text
         events = content.strip().split("\n\n")
         self.assertEqual(len(events), 4)
-        
+
         self.assertTrue(events[0].startswith("event: sources"))
         self.assertTrue(events[1].startswith("event: token"))
         self.assertTrue('"Hello"' in events[1])
@@ -52,7 +52,7 @@ class TestStreaming(unittest.TestCase):
     def test_chat_streaming_error(self, mock_stream_answer):
         def fake_stream(*args, **kwargs):
             yield {"event": "error", "data": json.dumps("An internal error occurred during generation.")}
-            
+
         mock_stream_answer.side_effect = fake_stream
 
         response = self.client.post("/chat", json={"query": "test query", "top_k": 5})
@@ -65,7 +65,7 @@ class TestStreaming(unittest.TestCase):
     @patch("generation.rag_service.RAGService.answer")
     def test_ask_backward_compatibility(self, mock_answer):
         from api.schemas import AskResponse
-        
+
         mock_response = AskResponse(query="test", answer="legacy answer", sources=[])
         mock_answer.return_value = mock_response
 
@@ -77,21 +77,31 @@ class TestStreaming(unittest.TestCase):
     @patch("generation.llm_service.LLMService.generate_stream")
     def test_empty_tokens_ignored(self, mock_gen_stream):
         from generation.rag_service import RAGService
-        rag = RAGService(MagicMock(), MagicMock(), MagicMock(), MagicMock())
-        rag.context_builder.build.return_value = ("ctx", [SourceItem(paper_id="p1", arxiv_id="11", title="t", chunk_id="c1", chunk_index=0)])
-        
+        mock_gen_stream.return_value = ["chunk 1", "", "chunk 2"]
+
+        # Test directly
+        rag = RAGService(MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock())
+        rag.context_builder.build.return_value = ("context", [])
+
+        # Setup mock dependencies
+        request = MagicMock()
+        request.query = "test"
+        request.top_k = 5
+        request.session_id = None
+
         def fake_llm(*args, **kwargs):
             yield "Valid"
             yield ""
             yield None
             yield " Token"
-        
+
         rag.llm_service.generate_stream = fake_llm
-        
+
         class FakeRequest:
             query = "q"
             top_k = 5
-            
+            session_id = None
+
         events = list(rag.stream_answer(FakeRequest()))
         self.assertEqual(len(events), 4)
         self.assertEqual(events[0]["event"], "sources")

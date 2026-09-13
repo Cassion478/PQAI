@@ -51,10 +51,17 @@ async def lifespan(app: FastAPI):
         # M6: Initialize LLM Service once
         llm_service = LLMService()
 
+        from generation.memory import ConversationMemory
+        from generation.query_rewriter import QueryRewriter
+        memory_service = ConversationMemory()
+        query_rewriter = QueryRewriter(llm_service)
+
         services["pool"] = pool
         services["embedding"] = embedding_service
         services["reranker"] = reranker
         services["llm_service"] = llm_service
+        services["memory"] = memory_service
+        services["query_rewriter"] = query_rewriter
 
         logger.info("API services initialized successfully.")
         yield
@@ -223,7 +230,9 @@ def ask(request: AskRequest):
                 sibling_hybrid_service=sibling_hybrid_service,
                 reranker=services["reranker"],
                 context_builder=context_builder,
-                llm_service=services["llm_service"]
+                llm_service=services["llm_service"],
+                memory=services["memory"],
+                query_rewriter=services["query_rewriter"]
             )
 
             response = rag_service.answer(request)
@@ -270,7 +279,9 @@ def chat(request: AskRequest):
                     sibling_hybrid_service=sibling_hybrid_service,
                     reranker=services["reranker"],
                     context_builder=context_builder,
-                    llm_service=services["llm_service"]
+                    llm_service=services["llm_service"],
+                    memory=services["memory"],
+                    query_rewriter=services["query_rewriter"]
                 )
 
                 for event in rag_service.stream_answer(request):

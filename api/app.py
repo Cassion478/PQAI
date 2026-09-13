@@ -167,11 +167,14 @@ def search(request: SearchRequest):
             # For plain hybrid queries, use the standard service (no sibling overhead).
             # For reranked queries, use sibling expansion so the Cross-Encoder sees all
             # chunks of retrieved papers and can pick the most relevant one.
+            config = get_config()
             hybrid_service = HybridSearchService(
+                rrf_k=config.rrf_k,
                 vector_service=vector_service,
                 keyword_service=keyword_service
             )
             sibling_hybrid_service = SiblingExpansionHybridSearchService(
+                rrf_k=get_config().rrf_k,
                 conn=conn,
                 vector_service=vector_service,
                 keyword_service=keyword_service,
@@ -274,6 +277,7 @@ def ask(request: AskRequest):
             keyword_service = KeywordSearchService(repository=keyword_repo)
 
             sibling_hybrid_service = SiblingExpansionHybridSearchService(
+                rrf_k=get_config().rrf_k,
                 conn=conn,
                 vector_service=vector_service,
                 keyword_service=keyword_service,
@@ -336,6 +340,7 @@ def chat(request: AskRequest):
                 keyword_service = KeywordSearchService(repository=keyword_repo)
 
                 sibling_hybrid_service = SiblingExpansionHybridSearchService(
+                rrf_k=get_config().rrf_k,
                     conn=conn,
                     vector_service=vector_service,
                     keyword_service=keyword_service,

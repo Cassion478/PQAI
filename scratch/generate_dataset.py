@@ -32,7 +32,7 @@ def generate_dataset():
         cur.execute("""
             SELECT p.id, p.arxiv_id, p.title, array_agg(c.id), string_agg(c.content, '\n') 
             FROM papers p JOIN chunks c ON p.id = c.paper_id 
-            GROUP BY p.id, p.arxiv_id, p.title HAVING count(c.id) > 2 ORDER BY RANDOM() LIMIT 10
+            GROUP BY p.id, p.arxiv_id, p.title HAVING count(c.id) > 1 ORDER BY RANDOM() LIMIT 10
         """)
         for idx, row in enumerate(cur.fetchall()):
             paper_id, arxiv_id, title, chunk_ids, content = row

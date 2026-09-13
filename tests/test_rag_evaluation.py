@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import unittest
+from unittest.mock import patch
 from evaluation.rag_evaluator import RAGEvaluator
 
 class TestRAGEvaluation(unittest.TestCase):
@@ -28,19 +29,22 @@ class TestRAGEvaluation(unittest.TestCase):
             self.assertIn("answerable", q)
             self.assertIsInstance(q["answerable"], bool)
 
-    def test_evaluator_judge_logic(self):
-        # Quick unit test on the mock judge logic
+    @patch('generation.llm_service.LLMService.generate')
+    def test_evaluator_judge_logic(self, mock_generate):
         evaluator = RAGEvaluator()
         
-        # When mocked, the json parse fails and it returns the default error dictionary
-        res1 = evaluator.judge_answer("Q", "I don't have enough information", "", "Expected", False)
-        self.assertFalse(res1["abstention_correct"])
-        self.assertFalse(res1["hallucination"])
+        # Mock successful JSON from the judge
+        mock_generate.return_value = '```json\n{"baseline_llm": {"correctness": 3, "faithfulness": 4, "citation_correctness": 2, "hallucination": false, "abstention_correct": true, "reason": "test"}}\n```'
         
-        # Answerable, mock response
-        res3 = evaluator.judge_answer("Q", "This is a mock response", "Context", "Expected", True)
-        self.assertEqual(res3["correctness"], 0)
-        self.assertEqual(res3["faithfulness"], 0)
+        res1 = evaluator.judge_all_answers("Q", "E", True, "A", "A", "C", "A", "C")
+        self.assertEqual(res1["baseline_llm"]["correctness"], 3)
+        self.assertEqual(res1["baseline_llm"]["faithfulness"], 4)
+        self.assertTrue(res1["baseline_llm"]["abstention_correct"])
+        
+        # Mock a failed/malformed JSON
+        mock_generate.return_value = "This is not json"
+        res2 = evaluator.judge_all_answers("Q", "E", True, "A", "A", "C", "A", "C")
+        self.assertIn("error", res2)
 
 if __name__ == "__main__":
     unittest.main()

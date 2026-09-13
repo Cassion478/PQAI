@@ -22,6 +22,14 @@ from generation.llm_service import LLMService
 from generation.context_builder import ContextBuilder
 from generation.rag_service import RAGService
 from utils.telemetry import new_span
+from api.errors import (
+    build_sse_error,
+    raise_http_error,
+    handle_psycopg_error,
+    handle_runtime_error,
+    handle_value_error,
+    handle_unexpected_error,
+)
 
 logger = logging.getLogger("api")
 
@@ -248,29 +256,25 @@ def ask(request: AskRequest):
             return response
 
     except psycopg.Error as e:
-        logger.error(f"Database error during ask: {e}")
-        span.mark_failure("database_error")
+        code = handle_psycopg_error(e, span=span, context="/ask")
         span.end()
         span.emit()
-        raise HTTPException(status_code=500, detail="Internal database error")
+        raise_http_error(code, request_id=span.request_id)
     except ValueError as e:
-        logger.warning(f"Validation error: {e}")
-        span.mark_failure("unknown_error")
+        code = handle_value_error(e, span=span, context="/ask")
         span.end()
         span.emit()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise_http_error(code, request_id=span.request_id)
     except RuntimeError as e:
-        logger.error(f"LLM Generation Error: {e}")
-        span.mark_failure("generation_error")
+        code = handle_runtime_error(e, span=span, context="/ask")
         span.end()
         span.emit()
-        raise HTTPException(status_code=502, detail=str(e))
+        raise_http_error(code, request_id=span.request_id)
     except Exception as e:
-        logger.error(f"Unexpected error during ask: {e}")
-        span.mark_failure("unknown_error")
+        code = handle_unexpected_error(e, span=span, context="/ask")
         span.end()
         span.emit()
-        raise HTTPException(status_code=500, detail="Internal server error")
+        raise_http_error(code, request_id=span.request_id)
 
 @app.post("/chat")
 def chat(request: AskRequest):
@@ -312,21 +316,17 @@ def chat(request: AskRequest):
                     yield f"event: {event['event']}\ndata: {event['data']}\n\n"
 
         except psycopg.Error as e:
-            logger.error(f"Database error during chat: {e}")
-            span.mark_failure("database_error")
-            yield f"event: error\ndata: \"Internal database error\"\n\n"
+            code = handle_psycopg_error(e, span=span, context="/chat")
+            yield build_sse_error(code, request_id=span.request_id)
         except ValueError as e:
-            logger.warning(f"Validation error: {e}")
-            span.mark_failure("unknown_error")
-            yield f"event: error\ndata: \"Validation error\"\n\n"
+            code = handle_value_error(e, span=span, context="/chat")
+            yield build_sse_error(code, request_id=span.request_id)
         except RuntimeError as e:
-            logger.error(f"LLM Generation Error: {e}")
-            span.mark_failure("generation_error")
-            yield f"event: error\ndata: \"Generation error\"\n\n"
+            code = handle_runtime_error(e, span=span, context="/chat")
+            yield build_sse_error(code, request_id=span.request_id)
         except Exception as e:
-            logger.error(f"Unexpected error during chat: {e}")
-            span.mark_failure("unknown_error")
-            yield f"event: error\ndata: \"Internal server error\"\n\n"
+            code = handle_unexpected_error(e, span=span, context="/chat")
+            yield build_sse_error(code, request_id=span.request_id)
         finally:
             # Emit exactly one telemetry record per streaming request
             span.end()

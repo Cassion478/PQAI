@@ -55,3 +55,10 @@ class AskResponse(BaseModel):
     query: str
     answer: str
     sources: List[SourceItem]
+
+class HealthResponse(BaseModel):
+    status: str
+
+class ReadinessResponse(BaseModel):
+    status: str
+    checks: dict[str, str]

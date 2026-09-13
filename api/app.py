@@ -9,7 +9,10 @@ from fastapi.responses import StreamingResponse
 import psycopg
 from psycopg_pool import ConnectionPool
 
-from api.schemas import SearchRequest, SearchResponse, SearchResultItem, RetrievalMode, AskRequest, AskResponse
+from api.schemas import (
+    SearchRequest, SearchResponse, SearchResultItem, RetrievalMode, 
+    AskRequest, AskResponse, HealthResponse, ReadinessResponse
+)
 from db.migrate import get_conn_info
 from ingestion.embedding import EmbeddingService
 from retrieval.vector_search import VectorSearchService, VectorRepository
@@ -90,9 +93,27 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-@app.get("/health")
+from fastapi.responses import JSONResponse
+from utils.config import get_config
+
+@app.get("/health", response_model=HealthResponse)
 def health_check():
-    # Verify DB connectivity using the pool
+    """
+    Liveness probe. Determines if the application process is running.
+    Does not check external dependencies.
+    """
+    return HealthResponse(status="ok")
+
+@app.get("/ready", response_model=ReadinessResponse)
+def readiness_check():
+    """
+    Readiness probe. Determines if the application can serve RAG requests
+    by verifying critical dependencies (PostgreSQL and LLM configuration).
+    """
+    checks = {"database": "ok", "llm": "ok"}
+    is_ready = True
+
+    # 1. Database Check
     try:
         pool = services.get("pool")
         if not pool:
@@ -101,10 +122,29 @@ def health_check():
             with conn.cursor() as cur:
                 cur.execute("SELECT 1")
     except Exception as e:
-        logger.error(f"Health check failed: {e}")
-        raise HTTPException(status_code=503, detail="Database unavailable")
+        logger.error(f"Readiness check failed (database): {type(e).__name__}")
+        checks["database"] = "error"
+        is_ready = False
 
-    return {"status": "ok"}
+    # 2. LLM Configuration Check
+    try:
+        # get_config() validates the current environment against AppConfig rules,
+        # ensuring required API keys and provider models are correctly set.
+        get_config()
+        # Additionally, verify the LLMService was successfully initialized in lifespan
+        if not services.get("llm_service"):
+            raise Exception("LLMService not initialized")
+    except Exception as e:
+        logger.error(f"Readiness check failed (llm): {type(e).__name__}")
+        checks["llm"] = "error"
+        is_ready = False
+
+    status_str = "ready" if is_ready else "not_ready"
+    response_obj = ReadinessResponse(status=status_str, checks=checks)
+
+    if not is_ready:
+        return JSONResponse(status_code=503, content=response_obj.model_dump())
+    return response_obj
 
 @app.post("/search", response_model=SearchResponse)
 def search(request: SearchRequest):

@@ -210,7 +210,7 @@ class TestAPI(unittest.TestCase):
     def test_pool_fault_tolerance_recovery(self):
         with TestClient(app) as client:
             # 1. First request works normally
-            res1 = client.get("/health")
+            res1 = client.get("/ready")
             self.assertEqual(res1.status_code, 200)
 
             # 2. Simulate a database failure / dropped connections
@@ -221,12 +221,17 @@ class TestAPI(unittest.TestCase):
             with pool.connection() as conn:
                 with conn.cursor() as cur:
                     # Terminate all connections except the one executing this query
-                    cur.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND datname = current_database()")
+                    cur.execute("""
+                        SELECT pg_terminate_backend(pid) 
+                        FROM pg_stat_activity 
+                        WHERE datname = current_database() 
+                          AND pid <> pg_backend_pid()
+                    """)
 
             # 3. Because the pool uses check=ConnectionPool.check_connection,
             # it should transparently detect that the cached connections are dead,
             # discard them, and open a new one for the next request.
-            res2 = client.get("/health")
+            res2 = client.get("/ready")
             self.assertEqual(res2.status_code, 200)
 
 

@@ -1,0 +1,23 @@
+{
+  "llm_only": {
+    "correctness": 2.142857142857143,
+    "faithfulness": 0.0,
+    "abstentions": 10,
+    "hallucinations": 0,
+    "source_precision": 0.0
+  },
+  "standard_rag": {
+    "correctness": 2.142857142857143,
+    "faithfulness": 2.142857142857143,
+    "abstentions": 10,
+    "hallucinations": 0,
+    "source_precision": 0.9142857142857143
+  },
+  "full_pqai": {
+    "correctness": 2.142857142857143,
+    "faithfulness": 2.142857142857143,
+    "abstentions": 10,
+    "hallucinations": 0,
+    "source_precision": 0.9142857142857143
+  }
+}

@@ -40,6 +40,7 @@ class AppConfig(BaseModel):
     conversation_max_turns: int = Field(default_factory=lambda: os.getenv("CONVERSATION_MAX_TURNS", "10"), validate_default=True)
     token_budget: int = Field(default_factory=lambda: os.getenv("TOKEN_BUDGET", "15000"), validate_default=True)
     llm_timeout: int = Field(default_factory=lambda: os.getenv("LLM_TIMEOUT", "120"), validate_default=True)
+    rrf_k: int = Field(default_factory=lambda: os.getenv("RRF_K", "60"), validate_default=True)
 
     # M10 Config (Prepared)
     llm_fallback_enabled: bool = Field(default_factory=lambda: os.getenv("LLM_FALLBACK_ENABLED", "false").lower() == "true")
@@ -47,7 +48,7 @@ class AppConfig(BaseModel):
     llm_fallback_model: Optional[str] = Field(default_factory=lambda: os.getenv("LLM_FALLBACK_MODEL"))
     evaluation_strict_provider: bool = Field(default_factory=lambda: os.getenv("EVALUATION_STRICT_PROVIDER", "true").lower() == "true")
 
-    @field_validator("retrieval_cache_max_entries", "conversation_max_turns", "token_budget", "llm_timeout")
+    @field_validator("retrieval_cache_max_entries", "conversation_max_turns", "token_budget", "llm_timeout", "rrf_k")
     @classmethod
     def check_positive(cls, v: int) -> int:
         if v < 0:

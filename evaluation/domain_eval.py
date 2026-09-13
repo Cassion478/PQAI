@@ -1,4 +1,4 @@
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 import sys
 from pathlib import Path
 
@@ -20,7 +20,7 @@ class DomainRetrievalEvaluator:
     Runs deterministic evaluation of Vector, Keyword, and Hybrid retrieval strategies
     against a defined domain-specific ground-truth dataset.
     """
-    def __init__(self, dataset_path: str, conn=None):
+    def __init__(self, dataset_path: str, conn=None, embedding_service: Optional[EmbeddingService] = None):
         self._conn_provided = conn is not None
         self.conn = conn or get_connection()
         self.conn.autocommit = True
@@ -32,7 +32,7 @@ class DomainRetrievalEvaluator:
         # Validate dataset against DB
         validate_against_db(self.queries, self.conn)
         
-        self.embedding_service = EmbeddingService()
+        self.embedding_service = embedding_service or EmbeddingService()
         self.vector_repo = __import__('retrieval.vector_search', fromlist=['VectorRepository']).VectorRepository(conn=self.conn)
         self.vector_service = VectorSearchService(embedding_service=self.embedding_service, repository=self.vector_repo)
         

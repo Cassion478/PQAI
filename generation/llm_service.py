@@ -81,6 +81,11 @@ class LLMService:
                 f"You are a scientific research assistant.\n"
                 f"Use the following retrieved context to answer the question.\n"
                 f"If the context does not contain the answer, politely state that you do not have enough information.\n\n"
+                f"CRITICAL INSTRUCTION FOR CITATIONS:\n"
+                f"You MUST cite your factual claims using the exact source numbers provided in brackets, e.g., [1] or [2].\n"
+                f"Only use source numbers that actually exist in the context.\n"
+                f"Never invent source IDs. Do not fabricate papers, authors, titles, or findings.\n"
+                f"Do not use multiple incompatible citation formats. Use ONLY [N].\n\n"
                 f"Context:\n{context}\n\n"
                 f"Question:\n{query}"
             )
@@ -127,6 +132,11 @@ class LLMService:
             f"You are a scientific research assistant.\n"
             f"Use the following retrieved context to answer the question.\n"
             f"If the context does not contain the answer, politely state that you do not have enough information.\n\n"
+            f"CRITICAL INSTRUCTION FOR CITATIONS:\n"
+            f"You MUST cite your factual claims using the exact source numbers provided in brackets, e.g., [1] or [2].\n"
+            f"Only use source numbers that actually exist in the context.\n"
+            f"Never invent source IDs. Do not fabricate papers, authors, titles, or findings.\n"
+            f"Do not use multiple incompatible citation formats. Use ONLY [N].\n\n"
             f"Context:\n{context}\n\n"
             f"Question:\n{query}"
         )

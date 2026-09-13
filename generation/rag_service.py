@@ -8,6 +8,51 @@ from generation.llm_service import LLMService
 
 logger = logging.getLogger("generation.rag")
 
+import json
+import re
+
+class CitationValidator:
+    @staticmethod
+    def filter_invalid_citations(text: str, max_source_id: int) -> str:
+        def repl(match):
+            val = int(match.group(1))
+            if 1 <= val <= max_source_id:
+                return match.group(0)
+            return ""
+        return re.sub(r'\[(\d+)\]', repl, text)
+
+    @staticmethod
+    def stream_filter(chunk_stream, max_source_id: int):
+        buffer = ""
+        for chunk in chunk_stream:
+            if not chunk:
+                continue
+            buffer += chunk
+
+            # If buffer might be forming a citation (e.g. ends with `[12`), hold it
+            if re.search(r'\[\d*$', buffer):
+                continue
+
+            # Replace complete citations in the buffer
+            buffer = CitationValidator.filter_invalid_citations(buffer, max_source_id)
+
+            # Yield safe part
+            match = re.search(r'\[\d*$', buffer)
+            if match:
+                safe_part = buffer[:match.start()]
+                buffer = buffer[match.start():]
+                if safe_part:
+                    yield safe_part
+            else:
+                if buffer:
+                    yield buffer
+                buffer = ""
+
+        if buffer:
+            buffer = CitationValidator.filter_invalid_citations(buffer, max_source_id)
+            if buffer:
+                yield buffer
+
 class RAGService:
     def __init__(
         self,
@@ -33,9 +78,13 @@ class RAGService:
 
         # 3. Context Construction
         context_text, sources = self.context_builder.build(reranked_results)
+        max_source_id = len(sources)
 
         # 4. LLM Generation
         answer_text = self.llm_service.generate(request.query, context_text)
+
+        # 4b. Citation Validation
+        answer_text = CitationValidator.filter_invalid_citations(answer_text, max_source_id)
 
         # 5. Build Response
         return AskResponse(
@@ -45,7 +94,6 @@ class RAGService:
         )
 
     def stream_answer(self, request: AskRequest):
-        import json
         try:
             # 1. Candidate Retrieval (Overfetch)
             candidate_k = max(request.top_k * 4, 50)
@@ -56,6 +104,7 @@ class RAGService:
 
             # 3. Context Construction
             context_text, sources = self.context_builder.build(reranked_results)
+            max_source_id = len(sources)
 
             # 4. Yield Sources Event
             sources_dict = [s.model_dump() for s in sources]
@@ -64,14 +113,13 @@ class RAGService:
                 "data": json.dumps(sources_dict)
             }
 
-            # 5. LLM Generation Streaming
-            for chunk in self.llm_service.generate_stream(request.query, context_text):
-                if chunk:  # Safely ignore empty token chunks
-                    # We send raw text chunks as string. We JSON encode them to safely escape newlines.
-                    yield {
-                        "event": "token",
-                        "data": json.dumps(chunk)
-                    }
+            # 5. LLM Generation Streaming with Validation
+            raw_stream = self.llm_service.generate_stream(request.query, context_text)
+            for chunk in CitationValidator.stream_filter(raw_stream, max_source_id):
+                yield {
+                    "event": "token",
+                    "data": json.dumps(chunk)
+                }
 
             # 6. Yield Done Event
             yield {

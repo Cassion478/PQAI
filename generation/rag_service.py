@@ -75,7 +75,7 @@ class RAGService:
         self.query_rewriter = query_rewriter
         self.retrieval_cache = retrieval_cache
 
-    def answer(self, request: AskRequest) -> AskResponse:
+    def answer(self, request: AskRequest, span=None) -> AskResponse:
         # M7: Query Rewriting for Multi-turn
         search_query = request.query
         if getattr(request, "session_id", None):
@@ -87,24 +87,47 @@ class RAGService:
         norm_query = self.retrieval_cache.normalize_query(search_query)
         cache_key = self.retrieval_cache.generate_key(norm_query, request.top_k, candidate_k)
 
+        if span:
+            span.start_retrieval()
         reranked_results = self.retrieval_cache.get(cache_key)
-        if reranked_results is None:
+        if reranked_results is not None:
+            if span:
+                span.end_retrieval()
+                span.cache_hit = True
+        else:
             # 1. Candidate Retrieval (Overfetch)
             # We explicitly use the sibling expansion hybrid service for the RAG pipeline
             raw_results = self.sibling_hybrid_service.search(search_query, candidate_k)
+            if span:
+                span.end_retrieval()
 
             # 2. Rerank
+            if span:
+                span.start_reranking()
             reranked_results = self.reranker.rerank(search_query, raw_results, request.top_k)
+            if span:
+                span.end_reranking()
 
             # Save to cache
             self.retrieval_cache.set(cache_key, reranked_results)
 
         # 3. Context Construction
+        if span:
+            span.start_context()
         context_text, sources = self.context_builder.build(reranked_results)
+        if span:
+            span.end_context()
+            span.source_count = len(sources)
         max_source_id = len(sources)
 
         # 4. LLM Generation
+        if span:
+            span.start_llm()
+            span.provider = getattr(self.llm_service, "provider", "unknown")
+            span.model = getattr(self.llm_service, "model_name", "unknown")
         answer_text = self.llm_service.generate(request.query, context_text)
+        if span:
+            span.end_llm()
 
         # 4b. Citation Validation
         answer_text = CitationValidator.filter_invalid_citations(answer_text, max_source_id)
@@ -120,7 +143,7 @@ class RAGService:
             sources=sources
         )
 
-    def stream_answer(self, request: AskRequest):
+    def stream_answer(self, request: AskRequest, span=None):
         try:
             # M7: Query Rewriting for Multi-turn
             search_query = request.query
@@ -133,19 +156,36 @@ class RAGService:
             norm_query = self.retrieval_cache.normalize_query(search_query)
             cache_key = self.retrieval_cache.generate_key(norm_query, request.top_k, candidate_k)
 
+            if span:
+                span.start_retrieval()
             reranked_results = self.retrieval_cache.get(cache_key)
-            if reranked_results is None:
+            if reranked_results is not None:
+                if span:
+                    span.end_retrieval()
+                    span.cache_hit = True
+            else:
                 # 1. Candidate Retrieval (Overfetch)
                 raw_results = self.sibling_hybrid_service.search(search_query, candidate_k)
+                if span:
+                    span.end_retrieval()
 
                 # 2. Rerank
+                if span:
+                    span.start_reranking()
                 reranked_results = self.reranker.rerank(search_query, raw_results, request.top_k)
+                if span:
+                    span.end_reranking()
 
                 # Save to cache
                 self.retrieval_cache.set(cache_key, reranked_results)
 
             # 3. Context Construction
+            if span:
+                span.start_context()
             context_text, sources = self.context_builder.build(reranked_results)
+            if span:
+                span.end_context()
+                span.source_count = len(sources)
             max_source_id = len(sources)
 
             # 4. Yield Sources Event
@@ -156,6 +196,10 @@ class RAGService:
             }
 
             # 5. LLM Generation Streaming with Validation
+            if span:
+                span.start_llm()
+                span.provider = getattr(self.llm_service, "provider", "unknown")
+                span.model = getattr(self.llm_service, "model_name", "unknown")
             full_answer = ""
             raw_stream = self.llm_service.generate_stream(request.query, context_text)
             for chunk in CitationValidator.stream_filter(raw_stream, max_source_id):
@@ -164,6 +208,8 @@ class RAGService:
                     "event": "token",
                     "data": json.dumps(chunk)
                 }
+            if span:
+                span.end_llm()
 
             # M7: Save to memory
             if getattr(request, "session_id", None):
@@ -176,6 +222,8 @@ class RAGService:
             }
         except Exception as e:
             logger.error(f"Streaming error: {e}")
+            if span:
+                span.mark_failure("generation_error")
             yield {
                 "event": "error",
                 "data": json.dumps("An internal error occurred during generation.")

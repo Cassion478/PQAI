@@ -21,6 +21,7 @@ from retrieval.cross_encoder import CrossEncoderService
 from generation.llm_service import LLMService
 from generation.context_builder import ContextBuilder
 from generation.rag_service import RAGService
+from utils.telemetry import new_span
 
 logger = logging.getLogger("api")
 
@@ -216,6 +217,7 @@ def ask(request: AskRequest):
     if not pool:
         raise HTTPException(status_code=500, detail="Database pool not initialized")
 
+    span = new_span()
     try:
         with pool.connection() as conn:
             vector_repo = VectorRepository(conn=conn)
@@ -240,20 +242,34 @@ def ask(request: AskRequest):
                 retrieval_cache=services["retrieval_cache"]
             )
 
-            response = rag_service.answer(request)
+            response = rag_service.answer(request, span=span)
+            span.end()
+            span.emit()
             return response
 
     except psycopg.Error as e:
         logger.error(f"Database error during ask: {e}")
+        span.mark_failure("database_error")
+        span.end()
+        span.emit()
         raise HTTPException(status_code=500, detail="Internal database error")
     except ValueError as e:
         logger.warning(f"Validation error: {e}")
+        span.mark_failure("unknown_error")
+        span.end()
+        span.emit()
         raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
         logger.error(f"LLM Generation Error: {e}")
+        span.mark_failure("generation_error")
+        span.end()
+        span.emit()
         raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         logger.error(f"Unexpected error during ask: {e}")
+        span.mark_failure("unknown_error")
+        span.end()
+        span.emit()
         raise HTTPException(status_code=500, detail="Internal server error")
 
 @app.post("/chat")
@@ -264,6 +280,8 @@ def chat(request: AskRequest):
     pool: ConnectionPool = services.get("pool")
     if not pool:
         raise HTTPException(status_code=500, detail="Database pool not initialized")
+
+    span = new_span()
 
     def sse_generator():
         try:
@@ -290,21 +308,29 @@ def chat(request: AskRequest):
                     retrieval_cache=services["retrieval_cache"]
                 )
 
-                for event in rag_service.stream_answer(request):
+                for event in rag_service.stream_answer(request, span=span):
                     yield f"event: {event['event']}\ndata: {event['data']}\n\n"
 
         except psycopg.Error as e:
             logger.error(f"Database error during chat: {e}")
+            span.mark_failure("database_error")
             yield f"event: error\ndata: \"Internal database error\"\n\n"
         except ValueError as e:
             logger.warning(f"Validation error: {e}")
+            span.mark_failure("unknown_error")
             yield f"event: error\ndata: \"Validation error\"\n\n"
         except RuntimeError as e:
             logger.error(f"LLM Generation Error: {e}")
+            span.mark_failure("generation_error")
             yield f"event: error\ndata: \"Generation error\"\n\n"
         except Exception as e:
             logger.error(f"Unexpected error during chat: {e}")
+            span.mark_failure("unknown_error")
             yield f"event: error\ndata: \"Internal server error\"\n\n"
+        finally:
+            # Emit exactly one telemetry record per streaming request
+            span.end()
+            span.emit()
 
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 

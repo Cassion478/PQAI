@@ -1,42 +1,84 @@
 import os
 import logging
 import time
+import requests
 
 logger = logging.getLogger(__name__)
 
 class LLMService:
-    def __init__(self, model_name: str = None):
+    def __init__(self, role: str = "generator"):
+        self.role = role.upper() # "GENERATOR" or "JUDGE"
+        
+        # Check specific config first
+        self.provider = os.getenv(f"{self.role}_PROVIDER")
+        self.model_name = os.getenv(f"{self.role}_MODEL")
+        
+        # Fallback to general LLM config
+        if not self.provider:
+            self.provider = os.getenv("LLM_PROVIDER")
+        if not self.model_name:
+            self.model_name = os.getenv("LLM_MODEL")
+
         self.openai_api_key = os.getenv("OPENAI_API_KEY")
         self.gemini_api_key = os.getenv("GEMINI_API_KEY")
+
+        # Autodetect if provider not explicitly set
+        if not self.provider:
+            if self.gemini_api_key:
+                self.provider = "gemini"
+            elif self.openai_api_key:
+                self.provider = "openai"
+            else:
+                self.provider = "mock"
+
+        self.provider = self.provider.lower()
         
-        if self.gemini_api_key:
-            # Use Gemini native API
+        if self.provider == "gemini":
             from google import genai
             self.client = genai.Client(api_key=self.gemini_api_key)
-            self.model_name = model_name or "gemini-3.5-flash"
-            self.provider = "gemini"
-        elif self.openai_api_key:
-            # Use OpenAI directly
+            self.model_name = self.model_name or "gemini-3.5-flash"
+        elif self.provider == "openai":
             from openai import OpenAI
             self.client = OpenAI(api_key=self.openai_api_key)
-            self.model_name = model_name or "gpt-4o-mini"
-            self.provider = "openai"
+            self.model_name = self.model_name or "gpt-4o-mini"
+        elif self.provider == "ollama":
+            self.base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip('/')
+            self.model_name = self.model_name or "mistral:latest"
+            self.client = "ollama"
         else:
             self.client = None
             self.model_name = "mock-model"
-            self.provider = "mock"
 
-    def generate(self, query: str, context: str) -> str:
-        prompt = (
-            f"You are a scientific research assistant.\n"
-            f"Use the following retrieved context to answer the question.\n"
-            f"If the context does not contain the answer, politely state that you do not have enough information.\n\n"
-            f"Context:\n{context}\n\n"
-            f"Question:\n{query}"
-        )
+    def _generate_ollama(self, prompt: str, json_mode: bool = False) -> str:
+        url = f"{self.base_url}/api/generate"
+        payload = {
+            "model": self.model_name,
+            "prompt": prompt,
+            "stream": False
+        }
+        if json_mode:
+            payload["format"] = "json"
+            
+        response = requests.post(url, json=payload, timeout=120)
+        response.raise_for_status()
+        return response.json().get("response", "")
+
+    def generate(self, query: str, context: str, is_judge: bool = False) -> str:
+        if is_judge:
+            # For the judge prompt, `query` actually holds a system instruction, and `context` holds the real prompt.
+            # (Legacy compatibility from how RAGEvaluator calls it: generate("Evaluate...", prompt))
+            prompt = f"{query}\n\n{context}"
+        else:
+            prompt = (
+                f"You are a scientific research assistant.\n"
+                f"Use the following retrieved context to answer the question.\n"
+                f"If the context does not contain the answer, politely state that you do not have enough information.\n\n"
+                f"Context:\n{context}\n\n"
+                f"Question:\n{query}"
+            )
         
         if not self.client:
-            return f"This is a mock response because no API key (OPENAI_API_KEY or GEMINI_API_KEY) is available. I would have answered: {query}"
+            return f"This is a mock response because no valid provider was found. I would have answered: {query}"
 
         try:
             for attempt in range(3):
@@ -48,7 +90,7 @@ class LLMService:
                             contents=prompt
                         )
                         return response.text
-                    else:
+                    elif self.provider == "openai":
                         response = self.client.chat.completions.create(
                             model=self.model_name,
                             messages=[
@@ -58,6 +100,10 @@ class LLMService:
                             temperature=0.0
                         )
                         return response.choices[0].message.content or ""
+                    elif self.provider == "ollama":
+                        # JSON formatting is beneficial for judge calls
+                        return self._generate_ollama(prompt, json_mode=is_judge)
+                        
                 except Exception as e:
                     if "429" in str(e) and attempt < 2:
                         logger.warning(f"Rate limit hit. Retrying in 15 seconds... (Attempt {attempt+1}/3)")
@@ -66,5 +112,4 @@ class LLMService:
                         raise e
         except Exception as e:
             logger.error(f"LLM generation failed: {e}")
-            # Do NOT fall back to mock when using the live judge as per prompt, bubble up error
             return f"LLM generation failed: {e}"

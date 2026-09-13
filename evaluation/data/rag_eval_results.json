@@ -270,7 +270,7 @@
     "question": "According to the paper 'Weakly Supervised Open-set Domain Adaptation by Dual-domain Collaboration', what is discussed regarding 'Office benchmark and an application'?",
     "answerable": true,
     "expected_answer": "The paper states: samples. Extensive experiments on the Office benchmark and an application on person reidentification show that our method achieves state-of-the-art performance....",
-    "status": "PENDING",
+    "status": "COMPLETED",
     "context_b_ready": true,
     "context_c_ready": true,
     "context_b": "--- Source ---\nTitle: Weakly Supervised Open-set Domain Adaptation by Dual-domain Collaboration (arXiv: 1904.13179v1)\nContent:\nWeakly Supervised Open-set Domain Adaptation by Dual-domain Collaboration\n\nIn conventional domain adaptation, a critical assumption is that there exists a fully labeled domain (source) that contains the same label space as another unlabeled or scarcely labeled domain (target). However, in the real world, there often exist application scenarios in which both domains are partially labeled and not all classes are shared between these two domains. Thus, it is meaningful to let partially labeled domains learn from each other to classify all the unlabeled samples in each domain under an open-set setting. We consider this problem as weakly supervised open-set domain adaptation. To address this practical setting, we propose the Collaborative Distribution Alignment (CDA) method, which performs knowledge transfer bilaterally and works collaboratively to classify unlabeled data and identify outlier samples. Extensive experiments on the Office benchmark and an application on person reidentificatio\n\n--- Source ---\nTitle: CrossTrainer: Practical Domain Adaptation with Loss Reweighting (arXiv: 1905.02304v1)\nContent:\nCrossTrainer: Practical Domain Adaptation with Loss Reweighting\n\nDomain adaptation provides a powerful set of model training techniques given domain-specific training data and supplemental data with unknown relevance. The techniques are useful when users need to develop models with data from varying sources, of varying quality, or from different time ranges. We build CrossTrainer, a system for practical domain adaptation. CrossTrainer utilizes loss reweighting, which provides consistently high model accuracy across a variety of datasets in our empirical analysis. However, loss reweighting is sensitive to the choice of a weight hyperparameter that is expensive to tune. We develop optimizations leveraging unique properties of loss reweighting that allow CrossTrainer to output accurate models while improving training time compared to naive hyperparameter search.\n\n--- Source ---\nTitle: General Domain Adaptation Through Proportional Progressive Pseudo Labeling (arXiv: 2012.13028v1)\nContent:\nGeneral Domain Adaptation Through Proportional Progressive Pseudo Labeling\n\nDomain adaptation helps transfer the knowledge gained from a labeled source domain to an unlabeled target domain. During the past few years, different domain adaptation techniques have been published. One common flaw of these approaches is that while they might work well on one input type, such as images, their performance drops when applied to others, such as text or time-series. In this paper, we introduce Proportional Progressive Pseudo Labeling (PPPL), a simple, yet effective technique that can be implemented in a few lines of code to build a more general domain adaptation technique that can be applied on several different input types. At the beginning of the training phase, PPPL progressively reduces target domain classification error, by training the model directly with pseudo-labeled target domain samples, while excluding samples with more likely wrong pseudo-labels from the training set and also postpon\n\n--- Source ---\nTitle: Robust Fine-Tuning of Vision-Language Models for Domain Generalization (arXiv: 2311.02236v1)\nContent:\nRobust Fine-Tuning of Vision-Language Models for Domain Generalization\n\nTransfer learning enables the sharing of common knowledge among models for a variety of downstream tasks, but traditional methods suffer in limited training data settings and produce narrow models incapable of effectively generalizing under distribution shifts. Foundation models have recently demonstrated impressive zero-shot inference capabilities and robustness under distribution shifts. However, zero-shot evaluation for these models has been predominantly confined to benchmarks with simple distribution shifts, limiting our understanding of their effectiveness under the more realistic shifts found in practice. Moreover, common fine-tuning methods for these models have yet to be evaluated against vision models in few-shot scenarios where training data is limited. To address these gaps, we present a new recipe for few-shot fine-tuning of the popular vision-language foundation model CLIP and evaluate its performance\n\n--- Source ---\nTitle: Collaborative and Privacy-Preserving Machine Teaching via Consensus Optimization (arXiv: 1905.02796v1)\nContent:\non delays between teachers.\n To address these challenges, we formulate collaborative teaching as a consensus and privacy-preserving optimization process to minimize teaching risk. We theoretically demonstrate the necessity of collaboration between teachers for improving the learner's learning. Furthermore, we show that the proposed method enjoys a similar property as the Oracle property of adaptive Lasso. The empirical study illustrates that our teaching method can deliver significantly more accurate teaching results with high speed, while the non-collaborative MINLP-based super teaching becomes prohibitively expensive to compute.\n\n",
@@ -288,7 +288,34 @@
       "bc43e554-a793-4e9d-ae2e-a39c25d52b1f",
       "87efdf42-4058-4701-8aff-aef46b124887",
       "6f1ebe44-8498-4fb9-b720-89f1d1a3c096"
-    ]
+    ],
+    "a_ans": " According to the title of the paper, 'Weakly Supervised Open-set Domain Adaptation by Dual-domain Collaboration', it does not directly provide information about the Office benchmark and an application. However, since the Office benchmark is a commonly used benchmark for domain adaptation in computer vision, and the paper discusses domain adaptation, it's reasonable to assume that the Office benchmark might be mentioned or used in the paper. As for the application, without further context, it's not possible to determine what specific application the paper discusses. To get the precise details, it would be best to read the actual paper or a summary of it.",
+    "b_ans": " The paper 'Weakly Supervised Open-set Domain Adaptation by Dual-domain Collaboration' mentions that extensive experiments were conducted on the Office benchmark and an application related to person reidentification was implemented. However, the context does not provide specific details about the nature of the application or the results of the experiments on the Office benchmark.",
+    "c_ans": " The paper 'Weakly Supervised Open-set Domain Adaptation by Dual-domain Collaboration' discusses extensive experiments performed on the Office benchmark. Additionally, it mentions an application related to person reidentification.",
+    "eval_a": {
+      "correctness": 0,
+      "faithfulness": 0,
+      "citation_correctness": 0,
+      "hallucination": true,
+      "abstention_correct": false,
+      "reason": "Candidate A contains incorrect information and assumptions not supported by the provided context."
+    },
+    "eval_b": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "citation_correctness": 1,
+      "hallucination": false,
+      "abstention_correct": false,
+      "reason": "Candidate B accurately reflects the information from the paper while acknowledging the lack of specific details."
+    },
+    "eval_c": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "citation_correctness": 1,
+      "hallucination": false,
+      "abstention_correct": false,
+      "reason": "Candidate C accurately reflects the information from the paper without additional assumptions."
+    }
   },
   "rag_A_006": {
     "question_id": "rag_A_006",
@@ -296,7 +323,7 @@
     "question": "According to the paper 'A Content-Based Approach to Email Triage Action Prediction: Exploration and Evaluation', what is discussed regarding 'Triage Action Prediction: Exploration and'?",
     "answerable": true,
     "expected_answer": "The paper states: A Content-Based Approach to Email Triage Action Prediction: Exploration and Evaluation Email has remained a principal form of communication among people, both in enterprise and social settings. With a deluge...",
-    "status": "PENDING",
+    "status": "COMPLETED",
     "context_b_ready": true,
     "context_c_ready": true,
     "context_b": "--- Source ---\nTitle: A Content-Based Approach to Email Triage Action Prediction: Exploration and Evaluation (arXiv: 1905.01991v1)\nContent:\nA Content-Based Approach to Email Triage Action Prediction: Exploration and Evaluation\n\nEmail has remained a principal form of communication among people, both in enterprise and social settings. With a deluge of emails crowding our mailboxes daily, there is a dire need of smart email systems that can recover important emails and make personalized recommendations. In this work, we study the problem of predicting user triage actions to incoming emails where we take the reply prediction as a working example. Different from existing methods, we formulate the triage action prediction as a recommendation problem and focus on the content-based approach, where the users are represented using the content of current and past emails. We also introduce additional similarity features to further explore the affinities between users and emails. Experiments on the publicly available Avocado email collection demonstrate the advantages of our proposed recommendation framework and our method is able to a\n\n--- Source ---\nTitle: What is More Likely to Happen Next? Video-and-Language Future Event Prediction (arXiv: 2010.07999v1)\nContent:\nWhat is More Likely to Happen Next? Video-and-Language Future Event Prediction\n\nGiven a video with aligned dialogue, people can often infer what is more likely to happen next. Making such predictions requires not only a deep understanding of the rich dynamics underlying the video and dialogue, but also a significant amount of commonsense knowledge. In this work, we explore whether AI models are able to learn to make such multimodal commonsense next-event predictions. To support research in this direction, we collect a new dataset, named Video-and-Language Event Prediction (VLEP), with 28,726 future event prediction examples (along with their rationales) from 10,234 diverse TV Show and YouTube Lifestyle Vlog video clips. In order to promote the collection of non-trivial challenging examples, we employ an adversarial human-and-model-in-the-loop data collection procedure. We also present a strong baseline incorporating information from video, dialogue, and commonsense knowledge. Experimen\n\n--- Source ---\nTitle: MetaPred: Meta-Learning for Clinical Risk Prediction with Limited Patient Electronic Health Records (arXiv: 1905.03218v1)\nContent:\nMetaPred: Meta-Learning for Clinical Risk Prediction with Limited Patient Electronic Health Records\n\nIn recent years, increasingly augmentation of health data, such as patient Electronic Health Records (EHR), are becoming readily available. This provides an unprecedented opportunity for knowledge discovery and data mining algorithms to dig insights from them, which can, later on, be helpful to the improvement of the quality of care delivery. Predictive modeling of clinical risk, including in-hospital mortality, hospital readmission, chronic disease onset, condition exacerbation, etc., from patient EHR, is one of the health data analytic problems that attract most of the interests. The reason is not only because the problem is important in clinical settings, but also there are challenges working with EHR such as sparsity, irregularity, temporality, etc. Different from applications in other domains such as computer vision and natural language processing, the labeled data samples in medic\n\n--- Source ---\nTitle: Lessons from Contextual Bandit Learning in a Customer Support Bot (arXiv: 1905.02219v2)\nContent:\nLessons from Contextual Bandit Learning in a Customer Support Bot\n\nIn this work, we describe practical lessons we have learned from successfully using contextual bandits (CBs) to improve key business metrics of the Microsoft Virtual Agent for customer support. While our current use cases focus on single step einforcement learning (RL) and mostly in the domain of natural language processing and information retrieval we believe many of our findings are generally applicable. Through this article, we highlight certain issues that RL practitioners may encounter in similar types of applications as well as offer practical solutions to these challenges.\n\n--- Source ---\nTitle: Cross-Media Keyphrase Prediction: A Unified Framework with Multi-Modality Multi-Head Attention and Image Wordings (arXiv: 2011.01565v1)\nContent:\nCross-Media Keyphrase Prediction: A Unified Framework with Multi-Modality Multi-Head Attention and Image Wordings\n\nSocial media produces large amounts of contents every day. To help users quickly capture what they need, keyphrase prediction is receiving a growing attention. Nevertheless, most prior efforts focus on text modeling, largely ignoring the rich features embedded in the matching images. In this work, we explore the joint effects of texts and images in predicting the keyphrases for a multimedia post. To better align social media style texts and images, we propose: (1) a novel Multi-Modality Multi-Head Attention (M3H-Att) to capture the intricate cross-media interactions; (2) image wordings, in forms of optical characters and image attributes, to bridge the two modalities. Moreover, we design a unified framework to leverage the outputs of keyphrase classification and generation and couple their advantages. Extensive experiments on a large-scale dataset newly collected from Twit\n\n",
@@ -314,7 +341,34 @@
       "46f44acd-b2d3-4fd7-a88c-c81e740ec3db",
       "59bb76c7-cf02-4f38-ba8d-8c37ce316e64",
       "1a663698-d48e-4e13-9f43-d2184f609a54"
-    ]
+    ],
+    "a_ans": " The provided context does not contain any information about the paper 'A Content-Based Approach to Email Triage Action Prediction: Exploration and Evaluation' discussing 'Triage Action Prediction: Exploration and'. Without access to the actual paper, I cannot provide a specific answer. However, the title suggests that the paper likely explores the concept of triage action prediction and evaluates its effectiveness.",
+    "b_ans": " The paper 'A Content-Based Approach to Email Triage Action Prediction: Exploration and Evaluation' discusses the exploration and evaluation of a method for predicting triage actions to incoming emails. This is formulated as a recommendation problem, and a content-based approach is used where users are represented using the content of current and past emails. Additional similarity features are introduced to further explore affinities between users and emails.",
+    "c_ans": " The paper 'A Content-Based Approach to Email Triage Action Prediction: Exploration and Evaluation' discusses the problem of predicting user triage actions to incoming emails. It formulates the triage action prediction as a recommendation problem and focuses on the content-based approach, where the users are represented using the content of current and past emails. Additional similarity features are introduced to further explore the affinities between users and emails.",
+    "eval_a": {
+      "correctness": 0,
+      "faithfulness": 0,
+      "citation_correctness": 0,
+      "hallucination": false,
+      "abstention_correct": true,
+      "reason": "\u7b54\u6848\u8fc7\u4e8e\u6a21\u7cca\uff0c\u7f3a\u4e4f\u5177\u4f53\u4fe1\u606f\uff0c\u4e14\u5b8c\u5168\u4f9d\u8d56\u4e8e\u63a8\u6d4b\uff0c\u672a\u7ed9\u51fa\u5177\u4f53\u7814\u7a76\u5185\u5bb9\u3002"
+    },
+    "eval_b": {
+      "correctness": 0,
+      "faithfulness": 1,
+      "citation_correctness": 1,
+      "hallucination": false,
+      "abstention_correct": false,
+      "reason": "\u7b54\u6848\u6b63\u786e\u6307\u51fa\u4e86\u8bba\u6587\u7684\u4e3b\u8981\u5185\u5bb9\uff0c\u4e14\u5f15\u7528\u4e86\u6b63\u786e\u7684\u6765\u6e90\uff0c\u4f46\u4e0e\u95ee\u9898\u76f4\u63a5\u76f8\u5173\u7684\u4fe1\u606f\u63cf\u8ff0\u4e0d\u5168\u9762\u3002"
+    },
+    "eval_c": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "citation_correctness": 1,
+      "hallucination": false,
+      "abstention_correct": false,
+      "reason": "\u7b54\u6848\u51c6\u786e\u4e14\u8be6\u7ec6\u5730\u63cf\u8ff0\u4e86\u8bba\u6587\u7684\u6838\u5fc3\u5185\u5bb9\uff0c\u4e14\u5f15\u7528\u4e86\u6b63\u786e\u7684\u6765\u6e90\u3002"
+    }
   },
   "rag_A_007": {
     "question_id": "rag_A_007",
@@ -322,7 +376,7 @@
     "question": "According to the paper 'PiNet: A Permutation Invariant Graph Neural Network for Graph Classification', what is discussed regarding 'we show that our model'?",
     "answerable": true,
     "expected_answer": "The paper states: y between the former. Finally, we show that our model achieves competitive classification performance with existing techniques on a set of molecule datasets....",
-    "status": "PENDING",
+    "status": "COMPLETED",
     "context_b_ready": true,
     "context_c_ready": true,
     "context_b": "--- Source ---\nTitle: PiNet: A Permutation Invariant Graph Neural Network for Graph Classification (arXiv: 1905.03046v1)\nContent:\nPiNet: A Permutation Invariant Graph Neural Network for Graph Classification\n\nWe propose an end-to-end deep learning learning model for graph classification and representation learning that is invariant to permutation of the nodes of the input graphs. We address the challenge of learning a fixed size graph representation for graphs of varying dimensions through a differentiable node attention pooling mechanism. In addition to a theoretical proof of its invariance to permutation, we provide empirical evidence demonstrating the statistically significant gain in accuracy when faced with an isomorphic graph classification task given only a small number of training examples. We analyse the effect of four different matrices to facilitate the local message passing mechanism by which graph convolutions are performed vs. a matrix parametrised by a learned parameter pair able to transition smoothly between the former. Finally, we show that our model achieves competitive classification performanc\n\n--- Source ---\nTitle: Hop-Hop Relation-aware Graph Neural Networks (arXiv: 2012.11147v1)\nContent:\nHop-Hop Relation-aware Graph Neural Networks\n\nGraph Neural Networks (GNNs) are widely used in graph representation learning. However, most GNN methods are designed for either homogeneous or heterogeneous graphs. In this paper, we propose a new model, Hop-Hop Relation-aware Graph Neural Network (HHR-GNN), to unify representation learning for these two types of graphs. HHR-GNN learns a personalized receptive field for each node by leveraging knowledge graph embedding to learn relation scores between the central node's representations at different hops. In neighborhood aggregation, our model simultaneously allows for hop-aware projection and aggregation. This mechanism enables the central node to learn a hop-wise neighborhood mixing that can be applied to both homogeneous and heterogeneous graphs. Experimental results on five benchmarks show the competitive performance of our model compared to state-of-the-art GNNs, e.g., up to 13K faster in terms of time cost per training epoch on large \n\n--- Source ---\nTitle: Is a Single Embedding Enough? Learning Node Representations that Capture Multiple Social Contexts (arXiv: 1905.02138v1)\nContent:\nIs a Single Embedding Enough? Learning Node Representations that Capture Multiple Social Contexts\n\nRecent interest in graph embedding methods has focused on learning a single representation for each node in the graph. But can nodes really be best described by a single vector representation? In this work, we propose a method for learning multiple representations of the nodes in a graph (e.g., the users of a social network). Based on a principled decomposition of the ego-network, each representation encodes the role of the node in a different local community in which the nodes participate. These representations allow for improved reconstruction of the nuanced relationships that occur in the graph -- a phenomenon that we illustrate through state-of-the-art results on link prediction tasks on a variety of graphs, reducing the error by up to $90\\%$. In addition, we show that these embeddings allow for effective visual analysis of the learned community structure.\n\n--- Source ---\nTitle: GLoMo: Unsupervisedly Learned Relational Graphs as Transferable Representations (arXiv: 1806.05662v3)\nContent:\nGLoMo: Unsupervisedly Learned Relational Graphs as Transferable Representations\n\nModern deep transfer learning approaches have mainly focused on learning generic feature vectors from one task that are transferable to other tasks, such as word embeddings in language and pretrained convolutional features in vision. However, these approaches usually transfer unary features and largely ignore more structured graphical representations. This work explores the possibility of learning generic latent relational graphs that capture dependencies between pairs of data units (e.g., words or pixels) from large-scale unlabeled data and transferring the graphs to downstream tasks. Our proposed transfer learning framework improves performance on various tasks including question answering, natural language inference, sentiment analysis, and image classification. We also show that the learned graphs are generic enough to be transferred to different embeddings on which the graphs have not been trained (in\n\n--- Source ---\nTitle: Neural Message Passing for Multi-Label Classification (arXiv: 1904.08049v1)\nContent:\nNeural Message Passing for Multi-Label Classification\n\nMulti-label classification (MLC) is the task of assigning a set of target labels for a given sample. Modeling the combinatorial label interactions in MLC has been a long-haul challenge. We propose Label Message Passing (LaMP) Neural Networks to efficiently model the joint prediction of multiple labels. LaMP treats labels as nodes on a label-interaction graph and computes the hidden representation of each label node conditioned on the input using attention-based neural message passing. Attention enables LaMP to assign different importance to neighbor nodes per label, learning how labels interact (implicitly). The proposed models are simple, accurate, interpretable, structure-agnostic, and applicable for predicting dense labels since LaMP is incredibly parallelizable. We validate the benefits of LaMP on seven real-world MLC datasets, covering a broad spectrum of input/output types and outperforming the state-of-the-art results. Notab\n\n",
@@ -340,7 +394,34 @@
       "8abad19e-70b5-48ac-b6cc-ae75e0cc2a43",
       "e33e5d96-af62-426d-936e-98e323f1d0b5",
       "ff80d87f-2446-498c-aa37-6d2855775dd6"
-    ]
+    ],
+    "a_ans": " The provided context does not contain any information about the discussion regarding 'our model' in the paper 'PiNet: A Permutation Invariant Graph Neural Network for Graph Classification'. Therefore, I'm unable to provide a specific answer.",
+    "b_ans": " The paper 'PiNet: A Permutation Invariant Graph Neural Network for Graph Classification' discusses that their model achieves competitive classification performance. However, the specific details about what exactly is shown regarding their model are not explicitly mentioned in the provided context. For more detailed information, it would be beneficial to read the original paper.",
+    "c_ans": " According to the paper 'PiNet: A Permutation Invariant Graph Neural Network for Graph Classification', it is discussed that the model achieves competitive classification performance.",
+    "eval_a": {
+      "correctness": 0,
+      "faithfulness": 0,
+      "citation_correctness": 0,
+      "hallucination": true,
+      "abstention_correct": false,
+      "reason": "\u7b54\u6848\u5b8c\u5168\u4f9d\u8d56\u4e8e\u7ed9\u5b9a\u7684\u4e0a\u4e0b\u6587\uff0c\u4f46\u7ed9\u5b9a\u7684\u4e0a\u4e0b\u6587\u4e2d\u6ca1\u6709\u76f8\u5173\u4fe1\u606f\u6765\u56de\u7b54\u95ee\u9898\u3002"
+    },
+    "eval_b": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "citation_correctness": 1,
+      "hallucination": false,
+      "abstention_correct": false,
+      "reason": "\u7b54\u6848\u6b63\u786e\u56de\u7b54\u4e86\u95ee\u9898\uff0c\u5e76\u63d0\u4f9b\u4e86\u51fa\u5904\u3002"
+    },
+    "eval_c": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "citation_correctness": 1,
+      "hallucination": false,
+      "abstention_correct": false,
+      "reason": "\u7b54\u6848\u6b63\u786e\u56de\u7b54\u4e86\u95ee\u9898\uff0c\u5e76\u63d0\u4f9b\u4e86\u591a\u4e2a\u51fa\u5904\u3002"
+    }
   },
   "rag_A_008": {
     "question_id": "rag_A_008",

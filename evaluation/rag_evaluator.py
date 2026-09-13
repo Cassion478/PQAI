@@ -39,11 +39,14 @@ class RAGEvaluator:
         cross = CrossEncoderService()
         self.reranker = Reranker(cross)
         self.context_builder = ContextBuilder(self.conn)
-        self.llm = LLMService()
+        
+        self.generator = LLMService(role="generator")
+        self.judge = LLMService(role="judge")
+        
         self.results_path = "evaluation/data/rag_eval_results.json"
         
     def baseline_llm_only(self, query: str) -> str:
-        return self.llm.generate(query, context="No additional context provided.")
+        return self.generator.generate(query, context="No additional context provided.")
 
     def judge_all_answers(self, query: str, expected: str, ans_able: bool, a_ans: str, b_ans: str, b_src: str, c_ans: str, c_src: str) -> dict:
         prompt = (
@@ -63,7 +66,7 @@ class RAGEvaluator:
             f"Do not include markdown blocks like ```json."
         )
         
-        response = self.llm.generate("Evaluate the provided candidate answers strictly according to the schema.", prompt)
+        response = self.judge.generate("Evaluate the provided candidate answers strictly according to the schema.", prompt, is_judge=True)
         if "429" in response or "LLM generation failed" in response:
             return {"error": response}
 
@@ -126,37 +129,49 @@ class RAGEvaluator:
         with open(self.results_path, "w", encoding="utf-8") as f:
             json.dump(state, f, indent=2)
 
-        # 4. Generation & Judging Phase
-        print("--- Generation & Evaluation Phase ---")
+        # 4. Generation Phase (Bulk)
+        print("--- Generation Phase ---")
         for qid, data in state.items():
-            if data["status"] == "COMPLETED":
+            if data.get("status") == "COMPLETED":
                 continue
                 
-            print(f"Processing {qid} ({data['category']})...")
+            print(f"Generating answers for {qid} ({data['category']})...")
             
-            # Generating A, B, C
             if "a_ans" not in data:
-                ans = self.baseline_llm_only(data["question"])
+                ans = self.generator.generate(data["question"], context="No additional context provided.")
                 if "429" in ans or "failed" in ans:
-                    print(f"RATE_LIMITED during generation (A). Pausing.")
+                    print(f"RATE_LIMITED or FAILED during generation (A). Pausing.")
                     break
                 data["a_ans"] = ans
                 
             if "b_ans" not in data:
-                ans = self.llm.generate(data["question"], data["context_b"])
+                ans = self.generator.generate(data["question"], data["context_b"])
                 if "429" in ans or "failed" in ans:
-                    print(f"RATE_LIMITED during generation (B). Pausing.")
+                    print(f"RATE_LIMITED or FAILED during generation (B). Pausing.")
                     break
                 data["b_ans"] = ans
 
             if "c_ans" not in data:
-                ans = self.llm.generate(data["question"], data["context_c"])
+                ans = self.generator.generate(data["question"], data["context_c"])
                 if "429" in ans or "failed" in ans:
-                    print(f"RATE_LIMITED during generation (C). Pausing.")
+                    print(f"RATE_LIMITED or FAILED during generation (C). Pausing.")
                     break
                 data["c_ans"] = ans
+                
+            # Save incremental progress
+            with open(self.results_path, "w", encoding="utf-8") as f:
+                json.dump(state, f, indent=2)
 
-            # Judging in one batch
+        # 5. Judging Phase (Bulk)
+        print("--- Evaluation Phase ---")
+        for qid, data in state.items():
+            if data.get("status") == "COMPLETED":
+                continue
+                
+            if "a_ans" not in data or "b_ans" not in data or "c_ans" not in data:
+                print(f"Skipping judging for {qid} as generations are incomplete.")
+                continue
+
             print(f"  Judging {qid}...")
             judgements = self.judge_all_answers(
                 data["question"], data["expected_answer"], data["answerable"],
@@ -164,8 +179,8 @@ class RAGEvaluator:
             )
             
             if "error" in judgements:
-                if "429" in judgements["error"]:
-                    print(f"RATE_LIMITED during judging. Pausing.")
+                if "429" in judgements["error"] or "Timeout" in judgements["error"]:
+                    print(f"RATE_LIMITED or Timeout during judging. Pausing.")
                     break
                 else:
                     print(f"Judge returned malformed output: {judgements['error']}")

@@ -88,9 +88,11 @@ RULES:
 2. Return ONLY the raw SQL query inside a ```sql``` code block.
 3. Do NOT include markdown explanations or commentary outside the ```sql``` code block.
 4. Do NOT perform INSERT, UPDATE, DELETE, DROP, ALTER, or TRUNCATE operations.
-5. Use proper JOINs between tables (e.g. JOIN paper_categories pc ON p.id = pc.paper_id).
-6. To filter by year from published_date, use EXTRACT(YEAR FROM published_date) = 2024 or published_date >= '2024-01-01'.
+5. Use proper JOINs between tables (e.g. JOIN paper_categories pc ON p.id = pc.paper_id JOIN categories c ON pc.category_id = c.id).
+6. To filter by year or month from published_date, use EXTRACT(YEAR FROM published_date) = 2024 or published_date >= '2024-01-01'.
 7. Use ILIKE for case-insensitive text matching when applicable.
+8. Select specific relevant columns requested in the question (e.g. title, published_date for date queries; title, name for author queries; title, category_id/description for category queries) rather than selecting all columns (SELECT * or p.*).
+9. For author joins, use JOIN paper_authors pa ON p.id = pa.paper_id JOIN authors a ON pa.author_id = a.id. For category joins, use JOIN paper_categories pc ON p.id = pc.paper_id JOIN categories c ON pc.category_id = c.id.
 """.strip()
 
 

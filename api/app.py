@@ -11,7 +11,8 @@ from psycopg_pool import ConnectionPool
 
 from api.schemas import (
     SearchRequest, SearchResponse, SearchResultItem, RetrievalMode, 
-    AskRequest, AskResponse, HealthResponse, ReadinessResponse
+    AskRequest, AskResponse, HealthResponse, ReadinessResponse,
+    NL2SQLRequest, NL2SQLResponse
 )
 from db.migrate import get_conn_info
 from ingestion.embedding import EmbeddingService
@@ -71,6 +72,9 @@ async def lifespan(app: FastAPI):
         query_rewriter = QueryRewriter(llm_service)
         retrieval_cache = RetrievalCache()
 
+        from generation.sql_service import NL2SQLService
+        sql_service = NL2SQLService(llm_service, conn_pool=pool)
+
         services["pool"] = pool
         services["embedding"] = embedding_service
         services["reranker"] = reranker
@@ -78,6 +82,7 @@ async def lifespan(app: FastAPI):
         services["memory"] = memory_service
         services["query_rewriter"] = query_rewriter
         services["retrieval_cache"] = retrieval_cache
+        services["sql_service"] = sql_service
 
         logger.info("API services initialized successfully.")
         yield
@@ -378,4 +383,50 @@ def chat(request: AskRequest):
             span.emit()
 
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
+
+
+@app.post("/sql", response_model=NL2SQLResponse)
+def nl_to_sql(request: NL2SQLRequest):
+    """
+    Phase 12 NL-to-SQL Endpoint: Translates a natural language metadata question into a 
+    validated, read-only PostgreSQL query and returns execution results.
+    """
+    pool: ConnectionPool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+
+    span = new_span()
+    try:
+        from generation.sql_service import NL2SQLService
+        sql_service: NL2SQLService = services.get("sql_service")
+        if not sql_service:
+            sql_service = NL2SQLService(services["llm_service"], conn_pool=pool)
+
+        result = sql_service.execute_nl_query(request.query)
+        span.end()
+        span.emit()
+
+        return NL2SQLResponse(**result)
+
+    except psycopg.Error as e:
+        code = handle_psycopg_error(e, span=span, context="/sql")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
+    except ValueError as e:
+        code = handle_value_error(e, span=span, context="/sql")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
+    except RuntimeError as e:
+        code = handle_runtime_error(e, span=span, context="/sql")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
+    except Exception as e:
+        code = handle_unexpected_error(e, span=span, context="/sql")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
+
 

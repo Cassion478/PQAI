@@ -1,0 +1,212 @@
+[
+  {
+    "eval_id": "sql_001",
+    "question": "How many papers are in the database?",
+    "reference_sql": "SELECT COUNT(*) AS paper_count FROM papers;",
+    "query_category": "aggregation",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_002",
+    "question": "What are the titles of all papers?",
+    "reference_sql": "SELECT title FROM papers;",
+    "query_category": "single_table",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_003",
+    "question": "List papers published after January 1st, 2024.",
+    "reference_sql": "SELECT title, published_date FROM papers WHERE published_date >= '2024-01-01';",
+    "query_category": "date_filter",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_004",
+    "question": "How many authors are recorded in the database?",
+    "reference_sql": "SELECT COUNT(*) AS author_count FROM authors;",
+    "query_category": "aggregation",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_005",
+    "question": "What arXiv domain categories are available?",
+    "reference_sql": "SELECT id, description FROM categories;",
+    "query_category": "single_table",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_006",
+    "question": "Find papers in category cs.AI.",
+    "reference_sql": "SELECT p.title FROM papers p JOIN paper_categories pc ON p.id = pc.paper_id WHERE pc.category_id = 'cs.AI';",
+    "query_category": "category_filter",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_007",
+    "question": "Find papers in category cs.CL.",
+    "reference_sql": "SELECT p.title FROM papers p JOIN paper_categories pc ON p.id = pc.paper_id WHERE pc.category_id = 'cs.CL';",
+    "query_category": "category_filter",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_008",
+    "question": "Show paper titles and their publication dates.",
+    "reference_sql": "SELECT title, published_date FROM papers;",
+    "query_category": "single_table",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_009",
+    "question": "Get paper titles along with their author names.",
+    "reference_sql": "SELECT p.title, a.name FROM papers p JOIN paper_authors pa ON p.id = pa.paper_id JOIN authors a ON pa.author_id = a.id;",
+    "query_category": "multi_table_join",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_010",
+    "question": "List papers published in the year 2024.",
+    "reference_sql": "SELECT title, published_date FROM papers WHERE EXTRACT(YEAR FROM published_date) = 2024;",
+    "query_category": "date_filter",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_011",
+    "question": "How many papers are in each category?",
+    "reference_sql": "SELECT category_id, COUNT(paper_id) AS paper_count FROM paper_categories GROUP BY category_id;",
+    "query_category": "aggregation",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_012",
+    "question": "How many papers has each author written?",
+    "reference_sql": "SELECT a.name, COUNT(pa.paper_id) AS paper_count FROM authors a JOIN paper_authors pa ON a.id = pa.author_id GROUP BY a.id, a.name;",
+    "query_category": "aggregation",
+    "difficulty": "hard"
+  },
+  {
+    "eval_id": "sql_013",
+    "question": "List paper titles and their primary category ID.",
+    "reference_sql": "SELECT p.title, pc.category_id FROM papers p JOIN paper_categories pc ON p.id = pc.paper_id WHERE pc.is_primary = true;",
+    "query_category": "category_filter",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_014",
+    "question": "How many text chunks exist for each paper?",
+    "reference_sql": "SELECT paper_id, COUNT(id) AS chunk_count FROM chunks GROUP BY paper_id;",
+    "query_category": "aggregation",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_015",
+    "question": "What embedding models are stored in chunk embeddings?",
+    "reference_sql": "SELECT DISTINCT embedding_model FROM chunk_embeddings;",
+    "query_category": "single_table",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_016",
+    "question": "List papers published before 2023.",
+    "reference_sql": "SELECT title, published_date FROM papers WHERE published_date < '2023-01-01';",
+    "query_category": "date_filter",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_017",
+    "question": "What are the names of all authors?",
+    "reference_sql": "SELECT name FROM authors;",
+    "query_category": "single_table",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_018",
+    "question": "Which papers have more than one category assigned?",
+    "reference_sql": "SELECT paper_id, COUNT(category_id) AS cat_count FROM paper_categories GROUP BY paper_id HAVING COUNT(category_id) > 1;",
+    "query_category": "aggregation",
+    "difficulty": "hard"
+  },
+  {
+    "eval_id": "sql_019",
+    "question": "Show titles and abstracts of all papers.",
+    "reference_sql": "SELECT title, abstract FROM papers;",
+    "query_category": "single_table",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_020",
+    "question": "How many chunk embeddings exist per embedding model?",
+    "reference_sql": "SELECT embedding_model, COUNT(id) AS embedding_count FROM chunk_embeddings GROUP BY embedding_model;",
+    "query_category": "aggregation",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_021",
+    "question": "Find papers with their category description.",
+    "reference_sql": "SELECT p.title, c.description FROM papers p JOIN paper_categories pc ON p.id = pc.paper_id JOIN categories c ON pc.category_id = c.id WHERE pc.is_primary = true;",
+    "query_category": "multi_table_join",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_022",
+    "question": "List the top 5 authors by number of published papers.",
+    "reference_sql": "SELECT a.name, COUNT(pa.paper_id) AS paper_count FROM authors a JOIN paper_authors pa ON a.id = pa.author_id GROUP BY a.id, a.name ORDER BY paper_count DESC LIMIT 5;",
+    "query_category": "aggregation",
+    "difficulty": "hard"
+  },
+  {
+    "eval_id": "sql_023",
+    "question": "List categories that have at least 5 papers.",
+    "reference_sql": "SELECT category_id, COUNT(paper_id) AS paper_count FROM paper_categories GROUP BY category_id HAVING COUNT(paper_id) >= 5;",
+    "query_category": "aggregation",
+    "difficulty": "hard"
+  },
+  {
+    "eval_id": "sql_024",
+    "question": "What chunking strategies are recorded in the chunks table?",
+    "reference_sql": "SELECT DISTINCT chunking_strategy FROM chunks;",
+    "query_category": "single_table",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_025",
+    "question": "What is the total number of document chunks?",
+    "reference_sql": "SELECT COUNT(*) AS total_chunks FROM chunks;",
+    "query_category": "aggregation",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_026",
+    "question": "Find papers published in December 2023.",
+    "reference_sql": "SELECT title, published_date FROM papers WHERE published_date >= '2023-12-01' AND published_date <= '2023-12-31';",
+    "query_category": "date_filter",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_027",
+    "question": "List author names in alphabetical order.",
+    "reference_sql": "SELECT name FROM authors ORDER BY name ASC;",
+    "query_category": "single_table",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_028",
+    "question": "Show arXiv paper IDs and their titles.",
+    "reference_sql": "SELECT arxiv_id, title FROM papers;",
+    "query_category": "single_table",
+    "difficulty": "easy"
+  },
+  {
+    "eval_id": "sql_029",
+    "question": "What is the total token count of all chunks?",
+    "reference_sql": "SELECT SUM(token_count) AS total_tokens FROM chunks;",
+    "query_category": "aggregation",
+    "difficulty": "medium"
+  },
+  {
+    "eval_id": "sql_030",
+    "question": "Count how many primary vs non-primary category assignments exist.",
+    "reference_sql": "SELECT is_primary, COUNT(*) AS count FROM paper_categories GROUP BY is_primary;",
+    "query_category": "aggregation",
+    "difficulty": "hard"
+  }
+]

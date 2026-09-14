@@ -170,8 +170,9 @@ class SQLSecurityValidator:
         Handles CTEs, subqueries, aliases, and quoted identifiers.
         """
         table_refs = set()
+        sql_sans_extract = re.sub(r"\bEXTRACT\s*\([^)]+\)", "", sql, flags=re.IGNORECASE)
         pattern = r"\b(?:FROM|JOIN)\s+(?:\"?([A-Za-z0-9_]+)\"?)"
-        matches = re.findall(pattern, sql, flags=re.IGNORECASE)
+        matches = re.findall(pattern, sql_sans_extract, flags=re.IGNORECASE)
 
         for match in matches:
             m_clean = match.strip('"').lower()

@@ -109,7 +109,7 @@ class TestNL2SQLService(unittest.TestCase):
             result = self.sql_service.execute_nl_query("How many papers exist?", conn=conn)
 
         self.assertEqual(result["query"], "How many papers exist?")
-        self.assertEqual(result["generated_sql"], "SELECT count(*) AS paper_count FROM papers")
+        self.assertEqual(result["generated_sql"], "SELECT count(*) AS paper_count FROM papers LIMIT 100")
         self.assertEqual(result["columns"], ["paper_count"])
         self.assertEqual(result["row_count"], 1)
         self.assertGreater(int(result["rows"][0][0]), 0)
@@ -147,7 +147,7 @@ class TestNL2SQLAPI(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data["query"], "How many papers exist?")
-        self.assertEqual(data["generated_sql"], "SELECT count(*) FROM papers")
+        self.assertEqual(data["generated_sql"], "SELECT count(*) FROM papers LIMIT 100")
         self.assertIn("columns", data)
         self.assertIn("rows", data)
 

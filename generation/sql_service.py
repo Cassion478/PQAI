@@ -7,6 +7,7 @@ import time
 import logging
 import psycopg
 from typing import Dict, List, Any, Optional
+from utils.config import config
 from generation.llm_service import LLMService
 from generation.sql_security import SQLSecurityValidator, ALLOWED_TABLES
 
@@ -126,17 +127,19 @@ class NL2SQLService:
         raw_sql = self.generate_sql(question)
         
         # 2. Security Validation
-        validated_sql = SQLSecurityValidator.validate_sql(raw_sql)
+        validated_sql = SQLSecurityValidator.validate_sql(raw_sql, max_limit=config.sql_max_limit)
         
         # 3. Safe Read-Only Execution
         columns = []
         rows = []
 
         def _execute_on_conn(c):
-            # Enforce read-only transaction semantics
+            # Enforce read-only transaction semantics & query statement timeout
+            timeout_ms = config.sql_statement_timeout_ms
             with c.transaction():
                 with c.cursor() as cur:
                     cur.execute("SET TRANSACTION READ ONLY")
+                    cur.execute(f"SET LOCAL statement_timeout = {int(timeout_ms)}")
                     cur.execute(validated_sql)
                     
                     if cur.description:
@@ -155,8 +158,8 @@ class NL2SQLService:
             with self.conn_pool.connection() as pool_conn:
                 columns, rows = _execute_on_conn(pool_conn)
         else:
-            from db.migrate import get_connection
-            with get_connection() as direct_conn:
+            from db.migrate import get_readonly_connection
+            with get_readonly_connection() as direct_conn:
                 columns, rows = _execute_on_conn(direct_conn)
 
         elapsed_ms = round((time.time() - start_time) * 1000.0, 2)

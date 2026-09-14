@@ -19,8 +19,22 @@ def get_conn_info():
     db_name = os.getenv("DB_NAME", "paperquery_db")
     return f"dbname={db_name} user={db_user} password={db_password} host={db_host} port={db_port}"
 
+def get_readonly_conn_info():
+    load_dotenv()
+    ro_user = os.getenv("DB_READONLY_USER")
+    ro_pass = os.getenv("DB_READONLY_PASSWORD")
+    if ro_user and ro_pass:
+        db_host = os.getenv("DB_HOST", "localhost")
+        db_port = os.getenv("DB_PORT", "5432")
+        db_name = os.getenv("DB_NAME", "paperquery_db")
+        return f"dbname={db_name} user={ro_user} password={ro_pass} host={db_host} port={db_port}"
+    return get_conn_info()
+
 def get_connection():
     return psycopg.connect(get_conn_info())
+
+def get_readonly_connection():
+    return psycopg.connect(get_readonly_conn_info())
 
 def run_migrations():
     conn = get_connection()

@@ -16,6 +16,12 @@ class AppConfig(BaseModel):
     db_host: str = Field(default_factory=lambda: os.getenv("DB_HOST", "localhost"))
     db_port: str = Field(default_factory=lambda: os.getenv("DB_PORT", "5432"))
     db_name: str = Field(default_factory=lambda: os.getenv("DB_NAME", "paperquery_db"))
+    db_readonly_user: Optional[str] = Field(default_factory=lambda: os.getenv("DB_READONLY_USER"))
+    db_readonly_password: Optional[str] = Field(default_factory=lambda: os.getenv("DB_READONLY_PASSWORD"))
+
+    # SQL Security Config (Phase 13)
+    sql_statement_timeout_ms: int = Field(default_factory=lambda: int(os.getenv("SQL_STATEMENT_TIMEOUT_MS", "5000")), validate_default=True)
+    sql_max_limit: int = Field(default_factory=lambda: int(os.getenv("SQL_MAX_LIMIT", "100")), validate_default=True)
 
     # API Keys
     openai_api_key: Optional[str] = Field(default_factory=lambda: os.getenv("OPENAI_API_KEY"))
@@ -48,7 +54,7 @@ class AppConfig(BaseModel):
     llm_fallback_model: Optional[str] = Field(default_factory=lambda: os.getenv("LLM_FALLBACK_MODEL"))
     evaluation_strict_provider: bool = Field(default_factory=lambda: os.getenv("EVALUATION_STRICT_PROVIDER", "true").lower() == "true")
 
-    @field_validator("retrieval_cache_max_entries", "conversation_max_turns", "token_budget", "llm_timeout", "rrf_k")
+    @field_validator("retrieval_cache_max_entries", "conversation_max_turns", "token_budget", "llm_timeout", "rrf_k", "sql_statement_timeout_ms", "sql_max_limit")
     @classmethod
     def check_positive(cls, v: int) -> int:
         if v < 0:

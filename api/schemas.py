@@ -62,3 +62,14 @@ class HealthResponse(BaseModel):
 class ReadinessResponse(BaseModel):
     status: str
     checks: dict[str, str]
+
+class NL2SQLRequest(BaseModel):
+    query: str = Field(..., min_length=1, description="Natural language database query")
+
+class NL2SQLResponse(BaseModel):
+    query: str
+    generated_sql: str
+    columns: List[str]
+    rows: List[List[Optional[str]]]
+    row_count: int
+    execution_time_ms: float

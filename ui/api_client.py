@@ -16,7 +16,7 @@ class PQAIClient:
     Encapsulates REST endpoints (/health, /ready, /search, /ask, /sql, /router)
     and Server-Sent Events (SSE) streaming (/chat).
     """
-    def __init__(self, base_url: Optional[str] = None, timeout: float = 30.0):
+    def __init__(self, base_url: Optional[str] = None, timeout: float = 90.0):
         url = base_url or os.getenv("PQAI_API_URL", "http://localhost:8000")
         self.base_url = url.rstrip("/")
         self.timeout = timeout

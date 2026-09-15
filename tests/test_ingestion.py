@@ -244,6 +244,7 @@ class TestIngestion(unittest.TestCase):
             # Clean up regardless of test outcome
             with conn.cursor() as cur:
                 cur.execute("DELETE FROM papers WHERE arxiv_id = %s", (arxiv_id,))
+            conn.commit()
             conn.close()
 
 

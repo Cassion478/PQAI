@@ -1,0 +1,212 @@
+[
+  {
+    "id": "router_001",
+    "question": "How many papers are stored in the database?",
+    "expected_route": "sql",
+    "difficulty": "easy",
+    "rationale": "Pure metadata count query over papers table."
+  },
+  {
+    "id": "router_002",
+    "question": "List all papers published in 2024.",
+    "expected_route": "sql",
+    "difficulty": "easy",
+    "rationale": "Structured metadata date filtering query."
+  },
+  {
+    "id": "router_003",
+    "question": "Which authors have written the most papers?",
+    "expected_route": "sql",
+    "difficulty": "easy",
+    "rationale": "Top N author aggregation over paper_authors."
+  },
+  {
+    "id": "router_004",
+    "question": "How many papers are in category cs.AI?",
+    "expected_route": "sql",
+    "difficulty": "easy",
+    "rationale": "Count query filtered by category code."
+  },
+  {
+    "id": "router_005",
+    "question": "Show papers written by Mohit Bansal.",
+    "expected_route": "sql",
+    "difficulty": "medium",
+    "rationale": "Author metadata join filter."
+  },
+  {
+    "id": "router_006",
+    "question": "How many text chunks are stored in total?",
+    "expected_route": "sql",
+    "difficulty": "easy",
+    "rationale": "Count query over chunks table."
+  },
+  {
+    "id": "router_007",
+    "question": "What categories exist in the database?",
+    "expected_route": "sql",
+    "difficulty": "easy",
+    "rationale": "Listing categories table."
+  },
+  {
+    "id": "router_008",
+    "question": "Find the paper titled 'Attention Is All You Need'.",
+    "expected_route": "sql",
+    "difficulty": "medium",
+    "rationale": "Exact title metadata search."
+  },
+  {
+    "id": "router_009",
+    "question": "Explain how transformer attention mechanisms work.",
+    "expected_route": "rag",
+    "difficulty": "easy",
+    "rationale": "Scientific concept explanation requiring semantic retrieval."
+  },
+  {
+    "id": "router_010",
+    "question": "What is the core methodology used in graph neural networks?",
+    "expected_route": "rag",
+    "difficulty": "easy",
+    "rationale": "Methodology explanation."
+  },
+  {
+    "id": "router_011",
+    "question": "Summarize the main findings on Retrieval-Augmented Generation.",
+    "expected_route": "rag",
+    "difficulty": "easy",
+    "rationale": "Content synthesis and summarization."
+  },
+  {
+    "id": "router_012",
+    "question": "How do diffusion models generate realistic images?",
+    "expected_route": "rag",
+    "difficulty": "easy",
+    "rationale": "Scientific mechanism explanation."
+  },
+  {
+    "id": "router_013",
+    "question": "Compare the performance of BERT vs RoBERTa architectures.",
+    "expected_route": "rag",
+    "difficulty": "medium",
+    "rationale": "Comparative research analysis."
+  },
+  {
+    "id": "router_014",
+    "question": "What loss functions are used in contrastive learning?",
+    "expected_route": "rag",
+    "difficulty": "medium",
+    "rationale": "Technical concept inquiry."
+  },
+  {
+    "id": "router_015",
+    "question": "Explain the zero-shot generalization capabilities of large language models.",
+    "expected_route": "rag",
+    "difficulty": "medium",
+    "rationale": "Scientific reasoning and capability explanation."
+  },
+  {
+    "id": "router_016",
+    "question": "What are the key limitations of recurrent neural networks?",
+    "expected_route": "rag",
+    "difficulty": "easy",
+    "rationale": "Model limitations and trade-offs explanation."
+  },
+  {
+    "id": "router_017",
+    "question": "What is the weather like in Tokyo today?",
+    "expected_route": "unsupported",
+    "difficulty": "easy",
+    "rationale": "Weather query completely outside scientific paper domain."
+  },
+  {
+    "id": "router_018",
+    "question": "Who won the 2022 FIFA World Cup?",
+    "expected_route": "unsupported",
+    "difficulty": "easy",
+    "rationale": "Sports trivia outside research domain."
+  },
+  {
+    "id": "router_019",
+    "question": "Can you give me a recipe for chocolate chip cookies?",
+    "expected_route": "unsupported",
+    "difficulty": "easy",
+    "rationale": "Cooking recipe query outside research domain."
+  },
+  {
+    "id": "router_020",
+    "question": "Write a Python script to perform binary search on an array.",
+    "expected_route": "unsupported",
+    "difficulty": "easy",
+    "rationale": "Generic programming question unrelated to research corpus."
+  },
+  {
+    "id": "router_021",
+    "question": "What is the capital city of Australia?",
+    "expected_route": "unsupported",
+    "difficulty": "easy",
+    "rationale": "General geography trivia."
+  },
+  {
+    "id": "router_022",
+    "question": "Tell me a funny joke about cats.",
+    "expected_route": "unsupported",
+    "difficulty": "easy",
+    "rationale": "Casual conversation outside scientific research."
+  },
+  {
+    "id": "router_023",
+    "question": "How many papers use transformers and why?",
+    "expected_route": "rag",
+    "difficulty": "hard",
+    "rationale": "Mixed query: contains 'how many' but requires semantic analysis and scientific explanation."
+  },
+  {
+    "id": "router_024",
+    "question": "What methodology is used by papers published in 2024?",
+    "expected_route": "rag",
+    "difficulty": "hard",
+    "rationale": "Mixed query: contains metadata filter '2024' but asks for semantic methodology synthesis."
+  },
+  {
+    "id": "router_025",
+    "question": "Count the number of primary categories.",
+    "expected_route": "sql",
+    "difficulty": "medium",
+    "rationale": "Structured count over paper_categories where is_primary = true."
+  },
+  {
+    "id": "router_026",
+    "question": "Which papers propose new evaluation benchmarks?",
+    "expected_route": "rag",
+    "difficulty": "medium",
+    "rationale": "Semantic query inquiring about paper contributions."
+  },
+  {
+    "id": "router_027",
+    "question": "How many papers were authored by more than 3 authors?",
+    "expected_route": "sql",
+    "difficulty": "hard",
+    "rationale": "Aggregation query requiring GROUP BY paper_id HAVING count(author_id) > 3."
+  },
+  {
+    "id": "router_028",
+    "question": "Explain the difference between dense and sparse retrievers in recent 2024 papers.",
+    "expected_route": "rag",
+    "difficulty": "hard",
+    "rationale": "Semantic comparison of retrieval paradigms."
+  },
+  {
+    "id": "router_029",
+    "question": "How many total authors are recorded in the database?",
+    "expected_route": "sql",
+    "difficulty": "easy",
+    "rationale": "Count query over authors table."
+  },
+  {
+    "id": "router_030",
+    "question": "What is the best way to train a 7B parameter LLM on a single GPU?",
+    "expected_route": "rag",
+    "difficulty": "hard",
+    "rationale": "In-depth scientific training methodology and technical recommendations."
+  }
+]

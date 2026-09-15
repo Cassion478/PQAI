@@ -12,7 +12,7 @@ from psycopg_pool import ConnectionPool
 from api.schemas import (
     SearchRequest, SearchResponse, SearchResultItem, RetrievalMode, 
     AskRequest, AskResponse, HealthResponse, ReadinessResponse,
-    NL2SQLRequest, NL2SQLResponse
+    NL2SQLRequest, NL2SQLResponse, RouterRequest, RouterResponse
 )
 from db.migrate import get_conn_info
 from ingestion.embedding import EmbeddingService
@@ -75,6 +75,43 @@ async def lifespan(app: FastAPI):
         from generation.sql_service import NL2SQLService
         sql_service = NL2SQLService(llm_service, conn_pool=pool)
 
+        from generation.router import QueryRouter, RouterService
+
+        def rag_factory(provided_conn=None):
+            def _build_rag(c):
+                v_repo = VectorRepository(conn=c)
+                v_serv = VectorSearchService(embedding_service=embedding_service, repository=v_repo)
+                k_repo = KeywordRepository(conn=c)
+                k_serv = KeywordSearchService(repository=k_repo)
+                s_hybrid = SiblingExpansionHybridSearchService(
+                    rrf_k=get_config().rrf_k,
+                    conn=c,
+                    vector_service=v_serv,
+                    keyword_service=k_serv
+                )
+                ctx_builder = ContextBuilder(conn=c)
+                return RAGService(
+                    sibling_hybrid_service=s_hybrid,
+                    reranker=reranker,
+                    context_builder=ctx_builder,
+                    llm_service=llm_service,
+                    memory=memory_service,
+                    query_rewriter=query_rewriter,
+                    retrieval_cache=retrieval_cache
+                )
+            if provided_conn:
+                return _build_rag(provided_conn)
+            with pool.connection() as p_conn:
+                return _build_rag(p_conn)
+
+        query_router = QueryRouter(llm_service)
+        router_service = RouterService(
+            router=query_router,
+            sql_service=sql_service,
+            rag_service_factory=rag_factory,
+            conn_pool=pool
+        )
+
         services["pool"] = pool
         services["embedding"] = embedding_service
         services["reranker"] = reranker
@@ -83,6 +120,8 @@ async def lifespan(app: FastAPI):
         services["query_rewriter"] = query_rewriter
         services["retrieval_cache"] = retrieval_cache
         services["sql_service"] = sql_service
+        services["query_router"] = query_router
+        services["router_service"] = router_service
 
         logger.info("API services initialized successfully.")
         yield
@@ -429,4 +468,59 @@ def nl_to_sql(request: NL2SQLRequest):
         span.emit()
         raise_http_error(code, request_id=span.request_id)
 
+
+@app.post("/router", response_model=RouterResponse)
+def route_query(request: RouterRequest):
+    """
+    Phase 15 Router Endpoint: Classifies natural language research queries and dispatches
+    them to NL2SQLService, RAGService, or returns a direct unsupported response.
+    """
+    pool: ConnectionPool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+
+    span = new_span()
+    try:
+        from generation.router import RouterService
+        router_service: RouterService = services.get("router_service")
+        if not router_service:
+            from generation.router import QueryRouter
+            llm_serv = services["llm_service"]
+            sql_serv = services["sql_service"]
+            q_router = QueryRouter(llm_serv)
+            router_service = RouterService(router=q_router, sql_service=sql_serv, conn_pool=pool)
+
+        with pool.connection() as conn:
+            result = router_service.execute(
+                query=request.query,
+                session_id=request.session_id,
+                top_k=request.top_k,
+                force_route=request.force_route,
+                conn=conn
+            )
+        span.end()
+        span.emit()
+
+        return RouterResponse(**result)
+
+    except psycopg.Error as e:
+        code = handle_psycopg_error(e, span=span, context="/router")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
+    except ValueError as e:
+        code = handle_value_error(e, span=span, context="/router")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
+    except RuntimeError as e:
+        code = handle_runtime_error(e, span=span, context="/router")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
+    except Exception as e:
+        code = handle_unexpected_error(e, span=span, context="/router")
+        span.end()
+        span.emit()
+        raise_http_error(code, request_id=span.request_id)
 

@@ -73,3 +73,23 @@ class NL2SQLResponse(BaseModel):
     rows: List[List[Optional[str]]]
     row_count: int
     execution_time_ms: float
+
+from generation.router import RouteType
+
+class RouterRequest(BaseModel):
+    query: str = Field(..., min_length=1, description="User research question")
+    session_id: Optional[str] = Field(None, description="Optional multi-turn session ID for RAG memory")
+    top_k: int = Field(5, ge=1, le=20, description="Number of RAG candidate chunks to retrieve")
+    force_route: Optional[RouteType] = Field(None, description="Optional forced route override ('sql', 'rag', 'unsupported')")
+
+class RouterResponse(BaseModel):
+    query: str
+    route: RouteType
+    confidence: float
+    reasoning: str
+    intent: str
+    classification_source: str
+    sql_response: Optional[NL2SQLResponse] = None
+    rag_response: Optional[AskResponse] = None
+    direct_response: Optional[str] = None
+    execution_time_ms: float

@@ -16,3 +16,7 @@ httpx==0.28.1
 psycopg-pool==3.2.4
 sentence-transformers
 openai==1.52.0
+
+# UI Layer
+streamlit
+pandas

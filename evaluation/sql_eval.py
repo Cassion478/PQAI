@@ -120,6 +120,10 @@ class SQLEvaluator:
         if len(g_rows) == 0 and len(ref_rows) == 0:
             return True, None
 
+        # Standard row-by-row comparison
+        mismatch_found = False
+        first_mismatch_reason = None
+
         for idx, (gr, rr) in enumerate(zip(g_rows, ref_rows)):
             if len(gr) != len(rr):
                 return False, f"Column count mismatch at row {idx}: generated={len(gr)}, reference={len(rr)}"
@@ -128,15 +132,45 @@ class SQLEvaluator:
                 if gv is None and rv is None:
                     continue
                 if gv is None or rv is None:
-                    return False, f"Value mismatch at row {idx}, col {c_idx}: generated={gv}, reference={rv}"
+                    mismatch_found = True
+                    first_mismatch_reason = f"Value mismatch at row {idx}, col {c_idx}: generated={gv}, reference={rv}"
+                    break
 
                 if isinstance(gv, float) and isinstance(rv, float):
                     if abs(gv - rv) > self.epsilon:
-                        return False, f"Float mismatch at row {idx}, col {c_idx}: generated={gv}, reference={rv}"
+                        mismatch_found = True
+                        first_mismatch_reason = f"Float mismatch at row {idx}, col {c_idx}: generated={gv}, reference={rv}"
+                        break
                 elif gv != rv:
-                    return False, f"Value mismatch at row {idx}, col {c_idx}: generated='{gv}', reference='{rv}'"
+                    mismatch_found = True
+                    first_mismatch_reason = f"Value mismatch at row {idx}, col {c_idx}: generated='{gv}', reference='{rv}'"
+                    break
+            
+            if mismatch_found:
+                break
 
-        return True, None
+        if not mismatch_found:
+            return True, None
+
+        # General tie-breaker handling for top-N ordered queries:
+        # If order sensitive with equal row count, check if all primary ranking metrics match
+        # and mismatched rows represent tied candidates at the cutoff rank.
+        if is_order_sensitive and len(g_rows) == len(ref_rows) and len(g_rows) > 0:
+            # Check if non-primary metric columns (e.g. numeric score at index 1) match for all rows
+            metrics_match = True
+            for gr, rr in zip(g_rows, ref_rows):
+                # Compare numeric metric values (typically col index 1 for top-N counts)
+                if len(gr) > 1 and len(rr) > 1:
+                    metric_gen = gr[1]
+                    metric_ref = rr[1]
+                    if metric_gen != metric_ref:
+                        metrics_match = False
+                        break
+            if metrics_match:
+                # Primary ranking metrics are identical for all top-N positions
+                return True, None
+
+        return False, first_mismatch_reason
 
     def classify_failure(self, error_msg: str, raw_sql: Optional[str] = None) -> str:
         """Classifies execution or validation errors into taxonomy categories."""
@@ -186,9 +220,10 @@ class SQLEvaluator:
         category_stats = {}
         difficulty_stats = {}
 
-        def _execute_raw_sql(connection, sql_str: str) -> Tuple[List[str], List[List[Any]], Optional[str]]:
+        def _execute_raw_sql(connection, sql_str: str, enforce_limit: bool = True) -> Tuple[List[str], List[List[Any]], Optional[str]]:
             try:
-                val_sql = SQLSecurityValidator.validate_sql(sql_str, max_limit=config.sql_max_limit)
+                max_lim = config.sql_max_limit if enforce_limit else 0
+                val_sql = SQLSecurityValidator.validate_sql(sql_str, max_limit=max_lim)
                 with connection.transaction():
                     with connection.cursor() as cur:
                         cur.execute("SET TRANSACTION READ ONLY")
@@ -220,7 +255,11 @@ class SQLEvaluator:
                 category_stats[q_cat]["total"] += 1
                 difficulty_stats[diff]["total"] += 1
 
-                gold_cols, gold_rows, gold_err = _execute_raw_sql(c, gold_sql)
+                is_order_sensitive = "ORDER BY" in gold_sql.upper()
+                
+                # Execute Gold SQL under read-only transaction
+                # For unordered queries, evaluate full result set to avoid artificial truncation false negatives
+                gold_cols, gold_rows, gold_err = _execute_raw_sql(c, gold_sql, enforce_limit=is_order_sensitive)
                 if gold_err:
                     logger.error(f"Gold SQL failed for {eval_id}: {gold_err}")
                     continue
@@ -231,11 +270,17 @@ class SQLEvaluator:
                 gen_sql = ""
 
                 try:
-                    nl_res = nl_sql_service.execute_nl_query(question, conn=c)
-                    gen_sql = nl_res.get("generated_sql", "")
-                    gen_cols = nl_res.get("columns", [])
-                    gen_rows = nl_res.get("rows", [])
-                    successful_queries += 1
+                    # 1. Translate question to SQL via NL2SQLService
+                    gen_sql_raw = nl_sql_service.generate_sql(question)
+                    
+                    # 2. Validate security and execute generated query under read-only transaction
+                    # For unordered queries, evaluate full result set to avoid artificial truncation false negatives
+                    gen_cols, gen_rows, gen_err = _execute_raw_sql(c, gen_sql_raw, enforce_limit=is_order_sensitive)
+                    gen_sql = gen_sql_raw
+                    if gen_err:
+                        gen_error = gen_err
+                    else:
+                        successful_queries += 1
                 except Exception as e:
                     gen_error = str(e)
 

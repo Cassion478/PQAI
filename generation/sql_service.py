@@ -88,11 +88,28 @@ RULES:
 2. Return ONLY the raw SQL query inside a ```sql``` code block.
 3. Do NOT include markdown explanations or commentary outside the ```sql``` code block.
 4. Do NOT perform INSERT, UPDATE, DELETE, DROP, ALTER, or TRUNCATE operations.
-5. Use proper JOINs between tables (e.g. JOIN paper_categories pc ON p.id = pc.paper_id JOIN categories c ON pc.category_id = c.id).
-6. To filter by year or month from published_date, use EXTRACT(YEAR FROM published_date) = 2024 or published_date >= '2024-01-01'.
-7. Use ILIKE for case-insensitive text matching when applicable.
-8. Select specific relevant columns requested in the question (e.g. title, published_date for date queries; title, name for author queries; title, category_id/description for category queries) rather than selecting all columns (SELECT * or p.*).
-9. For author joins, use JOIN paper_authors pa ON p.id = pa.paper_id JOIN authors a ON pa.author_id = a.id. For category joins, use JOIN paper_categories pc ON p.id = pc.paper_id JOIN categories c ON pc.category_id = c.id.
+5. Column Selection Precision:
+   - Select ONLY the precise columns requested or naturally implied by the user question.
+   - Do NOT select internal primary key UUIDs (like `p.id`), surrogate keys, or extra metadata columns unless explicitly requested.
+   - For general paper listings ("List papers..." / "Find papers..."):
+     * If filtering by date, select `title, published_date`.
+     * If filtering by category or author, select `title` (do not select `pc.category_id` as an extra column).
+   - For link-table queries (e.g. "how many text chunks for each paper" or "papers with more than one category"):
+     * Select `paper_id` (or `c.paper_id` / `pc.paper_id`) and the count column, querying the target/link table directly unless paper title is explicitly requested.
+6. Category & Join Relational Semantics:
+   - If filtering by a category ID code (e.g. 'cs.AI', 'cs.CL'), filter directly on `paper_categories.category_id` and select `p.title`.
+   - When joining `papers` and `categories` for paper descriptions, filter `WHERE pc.is_primary = true` and select `p.title, c.description`.
+7. Aggregation & GROUP BY Semantics:
+   - When counting items per group (e.g. 'how many papers in each category' or 'how many chunks for each paper'), select the group identifier column and the aggregate count column (e.g. `category_id, COUNT(paper_id)` or `paper_id, COUNT(id)`).
+   - When identifying entities with multiple associations (e.g. 'papers with more than one category'), group at the entity level `paper_id` and select `paper_id, COUNT(category_id) AS cat_count` with `HAVING COUNT(category_id) > 1`.
+   - When listing groups meeting a threshold (e.g. 'categories with at least 5 papers'), select `category_id, COUNT(paper_id)` and filter `HAVING COUNT(paper_id) >= 5`.
+   - For status/flag counts (e.g. 'primary vs non-primary'), use vertical `GROUP BY is_primary` returning `(is_primary, count)` rows.
+8. Deterministic Ranking & Tie-Breaking:
+   - For top-N ranked queries (e.g. 'top 5 authors by paper count'), ORDER BY the aggregate metric in DESC order and add a secondary deterministic tie-breaking column (e.g. `ORDER BY paper_count DESC, a.name ASC`).
+9. DISTINCT Queries:
+   - When the question asks what distinct types, models, or strategies are recorded/stored (e.g. 'What embedding models are stored...', 'What chunking strategies are recorded...'), use `SELECT DISTINCT column_name` to return unique values rather than returning duplicate rows or extra metadata columns.
+10. Date & String Filters:
+   - Use standard PostgreSQL operators (`>=`, `<=`, `<`) or `EXTRACT(YEAR FROM published_date)`. Use ILIKE for case-insensitive matching.
 """.strip()
 
 

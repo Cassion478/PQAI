@@ -94,6 +94,9 @@ class SQLSecurityValidator:
 
         sql = cls.sanitize_raw_sql(raw_sql)
 
+        if max_limit > 0:
+            sql = cls._enforce_limit(sql, max_limit)
+
         # 1. Reject comment-based injection patterns
         if "--" in sql or "/*" in sql:
             raise ValueError("SQL comments ('--' or '/*') are forbidden for security reasons.")
@@ -244,13 +247,15 @@ class SQLSecurityValidator:
         If missing, appends LIMIT <max_limit>.
         If present with value > max_limit, clamps it to max_limit.
         """
-        limit_match = re.search(r"\bLIMIT\s+(\d+)\b", sql, flags=re.IGNORECASE)
+        clean_sql = sql.rstrip(";").strip()
+        limit_match = re.search(r"\bLIMIT\s+(\d+)\b", clean_sql, flags=re.IGNORECASE)
 
         if limit_match:
             current_val = int(limit_match.group(1))
             if current_val > max_limit:
-                sql = re.sub(r"\bLIMIT\s+\d+\b", f"LIMIT {max_limit}", sql, flags=re.IGNORECASE)
+                clean_sql = re.sub(r"\bLIMIT\s+\d+\b", f"LIMIT {max_limit}", clean_sql, flags=re.IGNORECASE)
+            return clean_sql
         else:
-            sql = f"{sql} LIMIT {max_limit}"
+            return f"{clean_sql} LIMIT {max_limit}"
 
         return sql

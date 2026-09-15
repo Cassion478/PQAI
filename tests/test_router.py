@@ -48,7 +48,9 @@ class TestDeterministicClassification:
             "Summarize the main findings on Retrieval-Augmented Generation.",
             "How do diffusion models generate realistic images?",
             "Compare the performance of BERT vs RoBERTa architectures.",
-            "What are the key limitations of recurrent neural networks?"
+            "What are the key limitations of recurrent neural networks?",
+            "Which papers propose new evaluation benchmarks?",
+            "What is the best way to train a 7B parameter LLM on a single GPU?"
         ]
         for q in queries:
             decision = router.classify_deterministic(q)

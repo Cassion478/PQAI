@@ -57,7 +57,7 @@ class QueryRouter:
             r"\b(capital\s+(city\s+)?of|population of|currency of|president of|prime minister of)\b",
             r"\b(tell me a joke|sing a song|write a poem|who won)\b",
             r"\b(recipe|cook|baking|dinner|ingredients)\b",
-            r"\bwrite (python|java|javascript|c\+\+) code for\b",
+            r"\bwrite (a )?(python|java|javascript|c\+\+)?\s*(code|script|program)\b",
         ]
         for pattern in unsupported_patterns:
             if re.search(pattern, q_lower):
@@ -82,7 +82,7 @@ class QueryRouter:
         ))
 
         has_semantic_explanation = bool(re.search(
-            r"\b(explain|summarize|methodology|architecture|approach|how (do|does|can)|why|compare|findings|contributions?|limitations?)\b",
+            r"\b(explain|summarize|methodology|architecture|approach|how (do|does|can)|why|compare|findings|contributions?|limitations?|propos(e|es|ing)?|benchmarks?|best way)\b",
             q_lower
         ))
 
@@ -120,7 +120,7 @@ class QueryRouter:
             return RoutingDecision(
                 route=RouteType.RAG,
                 confidence=0.95,
-                reasoning="Query requests scientific concepts, methodology explanations, or paper content synthesis.",
+                reasoning="Query requests scientific concepts, methodology explanations, paper content synthesis, or technical research practices.",
                 intent="semantic_search",
                 classification_source="deterministic"
             )
@@ -136,9 +136,12 @@ class QueryRouter:
         prompt = (
             "You are a scientific research query classifier for PaperQuery AI (PQAI).\n"
             "Classify the following query into exactly ONE of these three routes:\n\n"
-            "1. 'sql': Questions answerable primarily from structured relational metadata fields (exact counts, author lists, publication date ranges, paper category filters).\n"
-            "2. 'rag': Scientific research inquiries, paper content synthesis, methodology questions, technical computer science topics, model training/architecture practices, or paper contribution/proposals.\n"
-            "3. 'unsupported': Non-research questions outside computer science and scientific paper domain (e.g. weather, sports scores, recipes, personal advice, or non-research trivia).\n\n"
+            "1. 'rag': Questions seeking information contained in, derived from, or answerable using scientific paper content. "
+            "This includes paper contributions, proposed methods/benchmarks, findings, architectures, training practices, technical LLM/GPU optimization, "
+            "and scientific/technical explanations. Do NOT classify a technical/scientific question as 'unsupported' merely because it uses "
+            "phrases like 'best way', 'how to', or asks for practical ML/LLM guidance.\n\n"
+            "2. 'sql': Questions seeking structured database metadata fields such as counts, dates, author names, category codes, IDs, or explicit table listings.\n\n"
+            "3. 'unsupported': Questions genuinely outside computer science and scientific paper research domain (e.g. weather, sports scores, cooking recipes, non-scientific trivia, or personal advice).\n\n"
             "Respond ONLY with a valid JSON object in this exact format:\n"
             "{\n"
             '  "route": "sql" | "rag" | "unsupported",\n'

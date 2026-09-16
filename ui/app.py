@@ -1,5 +1,10 @@
 import os
+import sys
 import streamlit as st
+
+# Ensure the root project directory is in the Python path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from ui.api_client import PQAIClient
 from ui.components.sidebar import render_sidebar
 from ui.components.router import render_router_tab

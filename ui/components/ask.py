@@ -36,13 +36,8 @@ def render_ask_tab(client: PQAIClient, session_id: str):
         answer = response.get("answer", "")
         sources = response.get("sources", [])
 
-        st.subheader("Answer")
+        st.subheader("Research Answer")
         st.markdown(answer)
 
-        if sources:
-            st.divider()
-            st.subheader("Source Citations")
-            for idx, src in enumerate(sources, start=1):
-                with st.expander(f"[{idx}] {src.get('title', 'Paper Title')} (arXiv:{src.get('arxiv_id', 'N/A')})"):
-                    st.write(f"**Paper ID:** `{src.get('paper_id')}`")
-                    st.write(f"**Chunk ID:** `{src.get('chunk_id')}` (Index: {src.get('chunk_index')})")
+        from ui.components.cards import render_sources
+        render_sources(sources)

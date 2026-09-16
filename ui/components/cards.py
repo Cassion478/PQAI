@@ -49,3 +49,20 @@ def render_paper_card(item: dict, idx: int = None):
                     st.markdown(content)
             else:
                 st.markdown(content)
+    
+def render_sources(sources: list):
+    """
+    Renders source citations inside a compact expander.
+    """
+    if not sources:
+        return
+        
+    with st.expander("📚 Supporting Evidence (Sources)"):
+        for idx, src in enumerate(sources, start=1):
+            title = src.get('title', 'Paper Title')
+            arxiv_id = src.get('arxiv_id', 'N/A')
+            paper_id = src.get('paper_id', 'N/A')
+            chunk_id = src.get('chunk_id', 'N/A')
+            
+            st.markdown(f"**[{idx}] {title}** (`arXiv:{arxiv_id}`)")
+            st.caption(f"Paper ID: `{paper_id}` | Chunk ID: `{chunk_id}`")

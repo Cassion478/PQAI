@@ -23,3 +23,7 @@ opentelemetry-sdk
 opentelemetry-instrumentation-fastapi
 prometheus-client
 mlflow
+
+# UI Layer
+streamlit
+pandas

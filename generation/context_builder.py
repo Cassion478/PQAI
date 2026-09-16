@@ -55,10 +55,10 @@ class ContextBuilder:
 
         context_parts = []
         sources = []
+        paper_source_map = {}  # paper_id -> source_number
         current_tokens = 0
 
         # Reserve some tokens for the LLM system prompt / question instructions
-        # 500 is a safe reserve for the wrapper.
         effective_budget = max(0, token_budget - 500)
 
         for r in unique_results:
@@ -66,26 +66,30 @@ class ContextBuilder:
             if not meta:
                 continue
 
-            source_number = len(sources) + 1
-            chunk_text = f"--- Source [{source_number}] ---\nTitle: {meta['title']} (arXiv: {meta['arxiv_id']})\nContent:\n{r.content}\n\n"
+            paper_key = str(r.paper_id)
+            is_new_paper = paper_key not in paper_source_map
+            source_number = paper_source_map[paper_key] if not is_new_paper else (len(paper_source_map) + 1)
 
+            chunk_text = f"--- Source [{source_number}] ---\nTitle: {meta['title']} (arXiv: {meta['arxiv_id']})\nContent:\n{r.content}\n\n"
             chunk_tokens = len(self.encoding.encode(chunk_text))
 
             if current_tokens + chunk_tokens > effective_budget:
                 break # Reached token budget, deterministically truncate remaining lower-priority chunks
 
+            if is_new_paper:
+                paper_source_map[paper_key] = source_number
+                sources.append(
+                    SourceItem(
+                        paper_id=r.paper_id,
+                        arxiv_id=meta["arxiv_id"],
+                        title=meta["title"],
+                        chunk_id=str(r.chunk_id),
+                        chunk_index=meta["chunk_index"]
+                    )
+                )
+
             context_parts.append(chunk_text)
             current_tokens += chunk_tokens
-
-            sources.append(
-                SourceItem(
-                    paper_id=r.paper_id,
-                    arxiv_id=meta["arxiv_id"],
-                    title=meta["title"],
-                    chunk_id=str(r.chunk_id),
-                    chunk_index=meta["chunk_index"]
-                )
-            )
 
         final_context = "".join(context_parts)
         if not final_context:

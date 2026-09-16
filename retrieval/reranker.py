@@ -70,20 +70,26 @@ class Reranker:
         List[RerankResult] sorted by rerank_score descending, tie-broken by
         chunk_id ascending (deterministic).
         """
-        if not isinstance(top_k, int) or top_k <= 0 or top_k > 100:
-            raise ValueError(f"top_k must be 1-100, got {top_k}")
+        from utils.telemetry import get_tracer_span
 
-        if not candidates:
-            return []
+        with get_tracer_span("retrieval.rerank") as span:
+            span.set_attribute("pqai.rerank.input_candidates", len(candidates))
+            span.set_attribute("pqai.rerank.top_k", top_k)
 
-        # DoS guard: truncate before doing heavy neural inference
-        candidates = candidates[: self.max_candidates]
+            if not isinstance(top_k, int) or top_k <= 0 or top_k > 100:
+                raise ValueError(f"top_k must be 1-100, got {top_k}")
 
-        # Extract texts for scoring
-        texts = [cand.content for cand in candidates]
-        
-        # Neural inference
-        scores = self.cross_encoder_service.score_pairs(query, texts)
+            if not candidates:
+                return []
+
+            # DoS guard: truncate before doing heavy neural inference
+            candidates = candidates[: self.max_candidates]
+
+            # Extract texts for scoring
+            texts = [cand.content for cand in candidates]
+
+            # Neural inference
+            scores = self.cross_encoder_service.score_pairs(query, texts)
 
         results: List[RerankResult] = []
         for i, cand in enumerate(candidates):

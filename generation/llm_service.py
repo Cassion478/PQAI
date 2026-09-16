@@ -5,6 +5,9 @@ import requests
 
 from generation.provider_errors import classify_exception, TransientProviderError, PermanentProviderError
 
+from utils.telemetry import get_tracer_span
+from utils.metrics import pqai_llm_generation_seconds, OBSERVABILITY_ENABLED
+
 logger = logging.getLogger(__name__)
 
 
@@ -52,42 +55,58 @@ def _call_generate(provider: str, client, model_name: str,
     Raises the raw provider exception — caller is responsible for classification.
     """
     provider = provider.lower()
+    start_time = time.perf_counter()
 
-    if provider == "gemini":
-        time.sleep(4)  # Respect free tier rate limits (15 RPM)
-        response = client.models.generate_content(
-            model=model_name,
-            contents=prompt
-        )
-        return response.text
+    with get_tracer_span("llm.generate") as span:
+        span.set_attribute("pqai.llm.provider", provider)
+        span.set_attribute("pqai.llm.model", model_name)
+        span.set_attribute("pqai.llm.is_judge", is_judge)
 
-    elif provider in ("openai", "openrouter"):
-        response = client.chat.completions.create(
-            model=model_name,
-            messages=[
-                {"role": "system", "content": "You are a helpful research assistant."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.0
-        )
-        return response.choices[0].message.content or ""
+        try:
+            if provider == "gemini":
+                time.sleep(4)  # Respect free tier rate limits (15 RPM)
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt
+                )
+                res = response.text
 
-    elif provider == "ollama":
-        client_tuple, base_url = client
-        url = f"{base_url}/api/generate"
-        payload = {
-            "model": model_name,
-            "prompt": prompt,
-            "stream": False
-        }
-        if is_judge:
-            payload["format"] = "json"
-        response = requests.post(url, json=payload, timeout=120)
-        response.raise_for_status()
-        return response.json().get("response", "")
+            elif provider in ("openai", "openrouter"):
+                response = client.chat.completions.create(
+                    model=model_name,
+                    messages=[
+                        {"role": "system", "content": "You are a helpful research assistant."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    temperature=0.0
+                )
+                res = response.choices[0].message.content or ""
 
-    else:
-        return f"This is a mock response. I would have answered: {prompt[:50]}"
+            elif provider == "ollama":
+                client_tuple, base_url = client
+                url = f"{base_url}/api/generate"
+                payload = {
+                    "model": model_name,
+                    "prompt": prompt,
+                    "stream": False
+                }
+                if is_judge:
+                    payload["format"] = "json"
+                response = requests.post(url, json=payload, timeout=120)
+                response.raise_for_status()
+                res = response.json().get("response", "")
+
+            else:
+                res = f"This is a mock response. I would have answered: {prompt[:50]}"
+
+            return res
+        finally:
+            if OBSERVABILITY_ENABLED:
+                duration = time.perf_counter() - start_time
+                pqai_llm_generation_seconds.labels(
+                    provider=provider, model=model_name
+                ).observe(duration)
+
 
 
 def _call_generate_stream(provider: str, client, model_name: str, prompt: str):

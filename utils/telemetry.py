@@ -17,7 +17,56 @@ import json
 from dataclasses import dataclass, field
 from typing import Optional
 
+import os
+from contextlib import contextmanager
+
 logger = logging.getLogger("pqai.telemetry")
+
+OBSERVABILITY_ENABLED = os.getenv("OBSERVABILITY_ENABLED", "true").lower() == "true"
+
+try:
+    if OBSERVABILITY_ENABLED:
+        from opentelemetry import trace
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
+        from opentelemetry.sdk.trace.sampling import TraceIdRatioBased
+
+        sampling_rate = float(os.getenv("OTEL_SAMPLING_RATE", "1.0"))
+        sampler = TraceIdRatioBased(sampling_rate)
+        provider = TracerProvider(sampler=sampler)
+
+        processor = BatchSpanProcessor(ConsoleSpanExporter())
+        provider.add_span_processor(processor)
+        trace.set_tracer_provider(provider)
+
+        tracer = trace.get_tracer("pqai.tracer")
+    else:
+        tracer = None
+except Exception as e:
+    logger.warning(f"Failed to initialize OpenTelemetry: {e}")
+    tracer = None
+
+class DummySpan:
+    def set_attribute(self, *args, **kwargs): pass
+    def record_exception(self, *args, **kwargs): pass
+    def set_status(self, *args, **kwargs): pass
+
+@contextmanager
+def get_tracer_span(name: str):
+    """Safe wrapper around tracer.start_as_current_span to handle disabled/failed tracing."""
+    if tracer is None:
+        yield DummySpan()
+        return
+        
+    try:
+        span_ctx = tracer.start_as_current_span(name)
+    except Exception as e:
+        logger.error(f"Error starting telemetry span {name}: {e}")
+        yield DummySpan()
+        return
+
+    with span_ctx as span:
+        yield span
 
 
 @dataclass

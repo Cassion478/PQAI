@@ -15,7 +15,10 @@ def render_ask_tab(client: PQAIClient, session_id: str):
             key="ask_query_input",
             height=100
         )
-        top_k = st.slider("Context Chunks Top K", min_value=1, max_value=20, value=5)
+        
+        with st.expander("⚙️ Advanced Settings", expanded=False):
+            top_k = st.slider("Context Chunks Top K", min_value=1, max_value=20, value=5)
+            
         submitted = st.form_submit_button("Ask Question", type="primary")
 
     if submitted:

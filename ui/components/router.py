@@ -20,15 +20,16 @@ def render_router_tab(client: PQAIClient, session_id: str):
             key="router_query_input"
         )
         
-        col1, col2 = st.columns([3, 1])
-        with col1:
-            force_route_selection = st.selectbox(
-                "Route Mode Override",
-                options=["Auto (Recommended)", "sql", "rag", "unsupported"],
-                help="Select 'Auto' for automatic query intent classification, or force a specific pipeline route."
-            )
-        with col2:
-            top_k = st.number_input("RAG Top K", min_value=1, max_value=20, value=5)
+        with st.expander("⚙️ Advanced Settings", expanded=False):
+            col1, col2 = st.columns([3, 1])
+            with col1:
+                force_route_selection = st.selectbox(
+                    "Route Mode Override",
+                    options=["Auto (Recommended)", "sql", "rag", "unsupported"],
+                    help="Select 'Auto' for automatic query intent classification, or force a specific pipeline route."
+                )
+            with col2:
+                top_k = st.slider("Top K Context", min_value=1, max_value=20, value=5, help="Only used if RAG route is selected.")
 
         submitted = st.form_submit_button("Submit Query", type="primary")
 

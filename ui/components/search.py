@@ -16,13 +16,14 @@ def render_search_tab(client: PQAIClient):
             key="search_query_input"
         )
 
-        col1, col2, col3 = st.columns([2, 2, 2])
-        with col1:
-            mode = st.selectbox("Retrieval Mode", options=["hybrid", "vector", "keyword"])
-        with col2:
-            top_k = st.slider("Top K Results", min_value=1, max_value=50, value=10)
-        with col3:
-            rerank = st.checkbox("Enable Reranking", value=False, help="Applies Cross-Encoder reranking to hybrid candidates.")
+        with st.expander("⚙️ Advanced Settings"):
+            col1, col2, col3 = st.columns([2, 2, 2])
+            with col1:
+                mode = st.selectbox("Retrieval Mode", options=["hybrid", "vector", "keyword"])
+            with col2:
+                top_k = st.slider("Top K Results", min_value=1, max_value=50, value=10)
+            with col3:
+                rerank = st.checkbox("Enable Reranking", value=False, help="Applies Cross-Encoder reranking to hybrid candidates.")
 
         submitted = st.form_submit_button("Search Papers", type="primary")
 

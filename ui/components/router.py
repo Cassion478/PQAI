@@ -89,12 +89,8 @@ def render_router_tab(client: PQAIClient, session_id: str):
             st.subheader("Research Answer")
             st.markdown(answer)
 
-            if sources:
-                with st.expander("📚 Source Citations & References", expanded=False):
-                    for idx, src in enumerate(sources, start=1):
-                        st.markdown(f"**[{idx}] {src.get('title', 'Paper')}** (`arXiv:{src.get('arxiv_id', 'N/A')}`)")
-                        st.caption(f"Paper ID: {src.get('paper_id')} | Chunk ID: {src.get('chunk_id')}")
-                        st.divider()
+            from ui.components.cards import render_sources
+            render_sources(sources)
 
         elif route == "unsupported":
             direct_ans = response.get("direct_response") or response.get("reasoning")

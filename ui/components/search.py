@@ -32,11 +32,13 @@ def render_search_tab(client: PQAIClient):
             st.warning("Please enter a search query.")
             return
 
-        with st.spinner("Searching corpus..."):
+        with st.status("🔍 Searching corpus...", expanded=True) as status:
             try:
                 response = client.search(query=query.strip(), mode=mode, top_k=top_k, rerank=rerank)
+                status.update(label="Search complete", state="complete", expanded=False)
             except APIClientError as e:
-                st.error(f"Search Error: {e.detail}")
+                st.error(f"Search Error: {e.detail}", icon="🚨")
+                status.update(label="Search failed", state="error", expanded=False)
                 return
 
         results = response.get("results", [])
@@ -44,7 +46,7 @@ def render_search_tab(client: PQAIClient):
 
         st.subheader(f"Retrieved Results ({result_count})")
         if not results:
-            st.info("No matching chunks found.")
+            st.info("No matching papers found. Try adjusting your advanced settings or using fewer keywords.", icon="ℹ️")
             return
 
         from ui.components.cards import render_paper_card

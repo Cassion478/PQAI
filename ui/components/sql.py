@@ -26,11 +26,13 @@ def render_sql_tab(client: PQAIClient):
             st.warning("Please enter a question.")
             return
 
-        with st.spinner("Translating natural language to SQL and executing query..."):
+        with st.status("📊 Translating natural language to SQL...", expanded=True) as status:
             try:
                 response = client.nl2sql(query=query.strip())
+                status.update(label="Query executed successfully", state="complete", expanded=False)
             except APIClientError as e:
-                st.error(f"SQL Query Error: {e.detail}")
+                st.error(f"SQL Query Error: {e.detail}", icon="🚨")
+                status.update(label="Query failed", state="error", expanded=False)
                 return
 
         generated_sql = response.get("generated_sql", "")
@@ -50,4 +52,4 @@ def render_sql_tab(client: PQAIClient):
             st.subheader("Query Results")
             st.dataframe(df, use_container_width=True)
         else:
-            st.info("No rows returned from query execution.")
+            st.info("No rows returned from query execution. Try rephrasing your question.", icon="ℹ️")

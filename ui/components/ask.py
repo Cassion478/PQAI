@@ -26,11 +26,13 @@ def render_ask_tab(client: PQAIClient, session_id: str):
             st.warning("Please enter a non-empty question.")
             return
 
-        with st.spinner("Retrieving context & generating answer..."):
+        with st.status("🧠 Retrieving context & generating answer...", expanded=True) as status:
             try:
                 response = client.ask(query=query.strip(), top_k=top_k, session_id=session_id)
+                status.update(label="Answer generated", state="complete", expanded=False)
             except APIClientError as e:
-                st.error(f"RAG Error: {e.detail}")
+                st.error(f"RAG Error: {e.detail}", icon="🚨")
+                status.update(label="Generation failed", state="error", expanded=False)
                 return
 
         answer = response.get("answer", "")

@@ -4,13 +4,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, Depends
-from fastapi.responses import StreamingResponse
+import time
+from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi.responses import StreamingResponse, PlainTextResponse
+
 import psycopg
 from psycopg_pool import ConnectionPool
 
+from utils.metrics import (
+    pqai_requests_total,
+    pqai_request_duration_seconds,
+    OBSERVABILITY_ENABLED as METRICS_ENABLED
+)
+from utils.telemetry import OBSERVABILITY_ENABLED as TRACING_ENABLED
+
+if METRICS_ENABLED:
+    from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+
+if TRACING_ENABLED:
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
 from api.schemas import (
-    SearchRequest, SearchResponse, SearchResultItem, RetrievalMode, 
+    SearchRequest, SearchResponse, SearchResultItem, RetrievalMode,
     AskRequest, AskResponse, HealthResponse, ReadinessResponse,
     NL2SQLRequest, NL2SQLResponse, RouterRequest, RouterResponse
 )
@@ -136,6 +151,41 @@ app = FastAPI(
     description="Production API for Vector, Keyword, and Hybrid document retrieval.",
     lifespan=lifespan
 )
+
+if TRACING_ENABLED:
+    FastAPIInstrumentor.instrument_app(app)
+
+@app.middleware("http")
+async def metrics_middleware(request: Request, call_next):
+    if not METRICS_ENABLED:
+        return await call_next(request)
+
+    start_time = time.perf_counter()
+    response = await call_next(request)
+    duration = time.perf_counter() - start_time
+
+    endpoint = request.url.path
+    # Try to extract a logical route pattern if possible, to avoid cardinality explosion
+    if request.scope.get("route"):
+        endpoint = request.scope["route"].path
+
+    pqai_requests_total.labels(
+        endpoint=endpoint,
+        method=request.method,
+        status_code=response.status_code
+    ).inc()
+
+    pqai_request_duration_seconds.labels(
+        endpoint=endpoint
+    ).observe(duration)
+
+    return response
+
+@app.get("/metrics")
+def metrics():
+    if not METRICS_ENABLED:
+        raise HTTPException(status_code=404, detail="Metrics disabled")
+    return PlainTextResponse(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 from fastapi.responses import JSONResponse
 from utils.config import get_config
@@ -427,7 +477,7 @@ def chat(request: AskRequest):
 @app.post("/sql", response_model=NL2SQLResponse)
 def nl_to_sql(request: NL2SQLRequest):
     """
-    Phase 12 NL-to-SQL Endpoint: Translates a natural language metadata question into a 
+    Phase 12 NL-to-SQL Endpoint: Translates a natural language metadata question into a
     validated, read-only PostgreSQL query and returns execution results.
     """
     pool: ConnectionPool = services.get("pool")

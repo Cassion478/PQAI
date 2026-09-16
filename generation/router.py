@@ -15,7 +15,11 @@ from pydantic import BaseModel, Field
 from generation.llm_service import LLMService
 from generation.sql_service import NL2SQLService
 
+from utils.telemetry import get_tracer_span
+from utils.metrics import pqai_route_decisions_total, OBSERVABILITY_ENABLED
+
 logger = logging.getLogger("generation.router")
+
 
 
 class RouteType(str, Enum):
@@ -235,17 +239,24 @@ class RouterService:
         """
         start_time = time.time()
 
-        # 1. Routing Decision
-        if force_route is not None:
-            decision = RoutingDecision(
-                route=force_route,
-                confidence=1.0,
-                reasoning=f"Route forced explicitly via API parameter to '{force_route.value}'.",
-                intent="forced_route",
-                classification_source="forced"
-            )
-        else:
-            decision = self.router.classify(query)
+        with get_tracer_span("router.execute") as span:
+            # 1. Routing Decision
+            if force_route is not None:
+                decision = RoutingDecision(
+                    route=force_route,
+                    confidence=1.0,
+                    reasoning=f"Route forced explicitly via API parameter to '{force_route.value}'.",
+                    intent="forced_route",
+                    classification_source="forced"
+                )
+            else:
+                decision = self.router.classify(query)
+
+            if OBSERVABILITY_ENABLED:
+                pqai_route_decisions_total.labels(route_type=decision.route.value).inc()
+                span.set_attribute("pqai.route.type", decision.route.value)
+                span.set_attribute("pqai.route.confidence", decision.confidence)
+                span.set_attribute("pqai.route.source", decision.classification_source)
 
         selected_route = decision.route
 

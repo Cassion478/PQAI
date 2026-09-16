@@ -38,8 +38,8 @@ def render_ask_tab(client: PQAIClient, session_id: str):
         answer = response.get("answer", "")
         sources = response.get("sources", [])
 
-        st.subheader("Research Answer")
-        st.markdown(answer)
-
-        from ui.components.cards import render_sources
+        st.markdown("<h3 style='color:#F8FAFC; margin-bottom:1rem; font-size:1.1rem;'>Answer</h3>", unsafe_allow_html=True)
+        
+        from ui.components.cards import render_sources, render_answer
+        render_answer(answer)
         render_sources(sources)

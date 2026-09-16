@@ -86,10 +86,10 @@ def render_router_tab(client: PQAIClient, session_id: str):
             answer = rag_resp.get("answer", "")
             sources = rag_resp.get("sources", [])
 
-            st.subheader("Research Answer")
-            st.markdown(answer)
-
-            from ui.components.cards import render_sources
+            st.markdown("<h3 style='color:#F8FAFC; margin-bottom:1rem; font-size:1.1rem;'>Answer</h3>", unsafe_allow_html=True)
+            
+            from ui.components.cards import render_sources, render_answer
+            render_answer(answer)
             render_sources(sources)
 
         elif route == "unsupported":

@@ -47,27 +47,6 @@ def render_search_tab(client: PQAIClient):
             st.info("No matching chunks found.")
             return
 
+        from ui.components.cards import render_paper_card
         for idx, item in enumerate(results, start=1):
-            chunk_id = item.get("chunk_id", "N/A")
-            paper_id = item.get("paper_id", "N/A")
-            content = item.get("content", "")
-
-            with st.container():
-                st.markdown(f"### #{idx} Paper `{paper_id}` — Chunk `{chunk_id}`")
-                
-                # Metrics pill line
-                metrics = []
-                if item.get("rerank_score") is not None:
-                    metrics.append(f"Rerank Score: `{item['rerank_score']:.4f}`")
-                if item.get("rrf_score") is not None:
-                    metrics.append(f"RRF Score: `{item['rrf_score']:.4f}`")
-                if item.get("similarity") is not None:
-                    metrics.append(f"Similarity: `{item['similarity']:.4f}`")
-                if item.get("fts_rank") is not None:
-                    metrics.append(f"FTS Rank: `{item['fts_rank']:.4f}`")
-                
-                if metrics:
-                    st.caption(" | ".join(metrics))
-
-                st.markdown(content)
-                st.divider()
+            render_paper_card(item, idx=idx)

@@ -9,7 +9,7 @@ def render_router_tab(client: PQAIClient, session_id: str):
     """
     st.header("🎯 Unified Query Router")
     st.markdown(
-        "Ask any question about the 197-paper research corpus. The router automatically identifies "
+        "Ask any question about the research corpus. The router automatically identifies "
         "whether your request requires a statistical database query or a deep research synthesis."
     )
 

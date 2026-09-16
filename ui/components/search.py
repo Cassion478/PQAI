@@ -7,7 +7,7 @@ def render_search_tab(client: PQAIClient):
     Keyword (FTS), and Hybrid search with optional Cross-Encoder reranking.
     """
     st.header("🔍 Paper Search & Retrieval")
-    st.markdown("Search through the 197-paper corpus using vector embeddings, full-text keyword search, or hybrid RRF retrieval.")
+    st.markdown("Search through the research corpus using vector embeddings, full-text keyword search, or hybrid RRF retrieval.")
 
     with st.form("search_form"):
         query = st.text_input(

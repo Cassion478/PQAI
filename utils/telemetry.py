@@ -57,13 +57,16 @@ def get_tracer_span(name: str):
     if tracer is None:
         yield DummySpan()
         return
-
+        
     try:
-        with tracer.start_as_current_span(name) as span:
-            yield span
+        span_ctx = tracer.start_as_current_span(name)
     except Exception as e:
-        logger.error(f"Error in telemetry span {name}: {e}")
+        logger.error(f"Error starting telemetry span {name}: {e}")
         yield DummySpan()
+        return
+
+    with span_ctx as span:
+        yield span
 
 
 @dataclass

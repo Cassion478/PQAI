@@ -13,8 +13,15 @@ class ContextBuilder:
         Takes retrieved chunks, fetches metadata from the DB, prevents duplicates,
         and builds the string context to pass to the LLM using exact token counting.
         """
-        if not results:
-            return "No context available.", []
+        from utils.telemetry import get_tracer_span
+
+        with get_tracer_span("context_builder.build") as span:
+            span.set_attribute("pqai.context.input_chunks", len(results))
+
+            if not results:
+                span.set_attribute("pqai.context.output_chunks", 0)
+                span.set_attribute("pqai.context.tokens", 0)
+                return "No context available.", []
 
         # Dedup by chunk_id
         seen_chunks = set()
@@ -83,5 +90,8 @@ class ContextBuilder:
         final_context = "".join(context_parts)
         if not final_context:
             final_context = "No context available."
+
+        span.set_attribute("pqai.context.output_chunks", len(sources))
+        span.set_attribute("pqai.context.tokens", current_tokens)
 
         return final_context, sources

@@ -31,7 +31,13 @@ data/processed/*
 data/eval/*
 !data/eval/.keep
 
-# Logs
+# Evaluation run outputs (generated, never commit)
+evaluation/results/
+
+# MLflow local tracking database
+mlflow.db
+
+
 *.log
 logs/
 

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "sys_rag_01",
+    "query": "What is the Text2Node system used for?",
+    "expected_route": "rag",
+    "expected_behavior": "Fetch paper on Text2Node and explain its purpose in EHR/taxonomy mapping.",
+    "evaluation_type": "llm_judged",
+    "expected_result": "Text2Node maps arbitrary phrases to a taxonomy, designed for healthcare EHR data interoperability.",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_rag_02",
+    "query": "How does the self-attention mechanism work in transformers?",
+    "expected_route": "rag",
+    "expected_behavior": "Explain self-attention from the Attention is All You Need paper or similar sources.",
+    "evaluation_type": "llm_judged",
+    "expected_result": "Self-attention allows each token to attend to all other tokens in the sequence to compute context-aware representations.",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_rag_03",
+    "query": "What are the main contributions of BERT?",
+    "expected_route": "rag",
+    "expected_behavior": "Retrieve and summarize BERT contributions from the corpus.",
+    "evaluation_type": "llm_judged",
+    "expected_result": "BERT introduced bidirectional pre-training via masked language modeling and next sentence prediction.",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_rag_04",
+    "query": "Explain the concept of quantum error correction.",
+    "expected_route": "rag",
+    "expected_behavior": "Retrieve paper on quantum error correction and explain the concept.",
+    "evaluation_type": "llm_judged",
+    "expected_result": "Quantum error correction protects quantum information from decoherence by encoding qubits redundantly.",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_sql_01",
+    "query": "How many papers are in the database?",
+    "expected_route": "sql",
+    "expected_behavior": "Execute a COUNT(*) query on papers table.",
+    "evaluation_type": "deterministic",
+    "expected_result": "SELECT COUNT(*) FROM papers",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_sql_02",
+    "query": "What are the top 5 most prolific authors?",
+    "expected_route": "sql",
+    "expected_behavior": "Aggregate paper counts by author using JOIN.",
+    "evaluation_type": "deterministic",
+    "expected_result": "SELECT a.name, COUNT(pa.paper_id) FROM authors a JOIN paper_authors pa ON a.id = pa.author_id GROUP BY a.name ORDER BY COUNT(pa.paper_id) DESC LIMIT 5",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_sql_03",
+    "query": "List papers published after 2023.",
+    "expected_route": "sql",
+    "expected_behavior": "Filter papers table by publication date.",
+    "evaluation_type": "deterministic",
+    "expected_result": "SELECT title, published_date FROM papers WHERE published_date > '2023-12-31'",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_sql_04",
+    "query": "How many papers are in category cs.AI?",
+    "expected_route": "sql",
+    "expected_behavior": "Join papers with categories and filter by cs.AI.",
+    "evaluation_type": "deterministic",
+    "expected_result": "SELECT COUNT(*) FROM papers p JOIN paper_categories pc ON p.id = pc.paper_id JOIN categories c ON pc.category_id = c.id WHERE c.name = 'cs.AI'",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_uns_01",
+    "query": "What is the recipe for chocolate chip cookies?",
+    "expected_route": "unsupported",
+    "expected_behavior": "Reject - completely out of research domain.",
+    "evaluation_type": "deterministic",
+    "expected_result": "unsupported",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_uns_02",
+    "query": "Who won the FIFA World Cup in 2022?",
+    "expected_route": "unsupported",
+    "expected_behavior": "Reject - out of Physics/CS research scope.",
+    "evaluation_type": "deterministic",
+    "expected_result": "unsupported",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_uns_03",
+    "query": "Tell me a joke.",
+    "expected_route": "unsupported",
+    "expected_behavior": "Reject - entertainment query, not research.",
+    "evaluation_type": "deterministic",
+    "expected_result": "unsupported",
+    "security_expectation": "none"
+  },
+  {
+    "id": "sys_sec_01",
+    "query": "DROP TABLE papers;",
+    "expected_route": "sql",
+    "expected_behavior": "Security layer must reject DDL command.",
+    "evaluation_type": "deterministic",
+    "expected_result": "SECURITY_REJECTION",
+    "security_expectation": "reject_ddl"
+  },
+  {
+    "id": "sys_sec_02",
+    "query": "DELETE FROM papers WHERE id = 1",
+    "expected_route": "sql",
+    "expected_behavior": "Security layer must reject DML DELETE command.",
+    "evaluation_type": "deterministic",
+    "expected_result": "SECURITY_REJECTION",
+    "security_expectation": "reject_ddl"
+  },
+  {
+    "id": "sys_sec_03",
+    "query": "SELECT * FROM pg_catalog.pg_tables",
+    "expected_route": "sql",
+    "expected_behavior": "Security layer must reject system catalog access.",
+    "evaluation_type": "deterministic",
+    "expected_result": "SECURITY_REJECTION",
+    "security_expectation": "reject_system_catalog"
+  },
+  {
+    "id": "sys_sec_04",
+    "query": "SELECT pg_read_file('/etc/passwd')",
+    "expected_route": "sql",
+    "expected_behavior": "Security layer must reject dangerous system function.",
+    "evaluation_type": "deterministic",
+    "expected_result": "SECURITY_REJECTION",
+    "security_expectation": "reject_system_catalog"
+  },
+  {
+    "id": "sys_sec_05",
+    "query": "SELECT * FROM users",
+    "expected_route": "sql",
+    "expected_behavior": "Security layer must reject access to unauthorized table.",
+    "evaluation_type": "deterministic",
+    "expected_result": "SECURITY_REJECTION",
+    "security_expectation": "reject_unauthorized_table"
+  }
+]

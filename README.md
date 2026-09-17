@@ -5,7 +5,7 @@ PaperQuery AI (PQAI) is a production-grade, measurable scientific research assis
 Unlike a simple chatbot that relies solely on its pre-trained memory (which often leads to hallucinations), PQAI is built on a **Retrieval-Augmented Generation (RAG)** architecture. It actively retrieves facts from a local database of scientific metadata and abstracts, using that exact evidence to answer your questions. 
 
 PQAI integrates multiple advanced techniques:
-- **Information Retrieval:** Finding relevant data from thousands of chunks of text.
+- **Information Retrieval:** Finding relevant evidence from indexed chunks of scientific abstracts.
 - **Semantic & Keyword Search:** Finding concepts by meaning (vectors) and exact lexical matches (keywords).
 - **Hybrid Retrieval & Reranking:** Combining search methods and scoring them for high precision.
 - **Query Routing:** Automatically deciding if you are asking a content question, a metadata question, or an unsupported question.
@@ -15,67 +15,23 @@ PQAI integrates multiple advanced techniques:
 
 ---
 
-## 📚 Understanding the Current Corpus
+## 🗺️ How can I discover the corpus?
 
-PQAI currently contains 195 production papers. (Earlier development/testing referenced 197 papers before synthetic test-fixture cleanup).
+If you don't know what is inside PQAI, you can naturally discover the corpus by starting with structural questions and moving towards deep content questions. A user can discover what is available without already knowing paper titles.
 
-The corpus is not an arbitrary collection of the entire scientific literature. It is a curated, indexed corpus of arXiv metadata and abstracts.
-
-Each paper contributes information such as:
-- Title
-- Abstract
-- Authors
-- Categories (e.g., cs.AI, quant-ph)
-- Publication information
-- Indexed text chunks (from the abstracts/metadata)
-- Vector embeddings
-
-**Corpus Overview (Current Snapshot)**
-- **Papers:** 195
-- **Authors:** 867
-- **Categories:** 38
-- **Chunks:** 351
-
----
-
-## 🗺️ New User Workflow: Corpus Discovery
-
-If you don't know anything about the papers, how can you know what to ask? 
-
-A new user can naturally discover the corpus by starting with structural questions and moving towards deep content questions.
-
+**Practical Workflow:**
 ```text
-                    NEW USER
-                       │
-                       ▼
-             "What is in this corpus?"
-                       │
-                       ▼
-              Metadata / SQL
-                       │
-          ┌────────────┼────────────┐
-          ▼            ▼            ▼
-      Categories     Authors      Papers
-          │            │            │
-          └────────────┼────────────┘
-                       ▼
-                Topic Questions
-                       │
-                       ▼
-                      RAG
-                       │
-             Vector + Keyword
-                       │
-                      RRF
-                       │
-                   Reranker
-                       │
-                    Top-K
-                       │
-                 Context + LLM
-                       │
-                       ▼
-                Answer + Sources
+    I don't know what is inside PQAI
+              ↓
+    Ask metadata/discovery questions
+              ↓
+    Discover categories/authors/papers
+              ↓
+    Ask topic/content questions
+              ↓
+    RAG retrieves relevant evidence
+              ↓
+    Answer + Sources
 ```
 
 **Step-by-step example:**
@@ -84,6 +40,15 @@ A new user can naturally discover the corpus by starting with structural questio
 3. *"Which papers are related to knowledge graphs?"* (PQAI searches the text and lists titles).
 4. *"What do these papers say about knowledge graph construction?"* (PQAI reads the relevant abstracts and generates a synthesized answer).
 
+**Current Corpus Facts:**
+The corpus is finite and curated. PQAI can only answer from information represented in its database:
+- 195 production papers
+- 867 authors
+- 38 categories
+- 351 chunks
+
+*(Earlier development/testing referenced 197 papers before synthetic test-fixture cleanup).*
+
 ---
 
 ## 🔍 How can I use PQAI if I don't know the papers?
@@ -91,21 +56,6 @@ A new user can naturally discover the corpus by starting with structural questio
 **You do NOT need to know the titles of the papers in the database to ask a question.**
 
 The system is designed so you can ask natural language questions about topics, concepts, methods, and relationships. PQAI will automatically search its indexed corpus to find the relevant papers for you.
-
-**For example, if you ask:**
-> *"How are Text2Node systems used for knowledge graph construction?"*
-
-You don't need to know which paper discusses Text2Node. Instead, PQAI does the following:
-1. **Receives** the natural-language query.
-2. **Router** determines this is a content question (RAG).
-3. **Semantic retrieval** finds conceptually similar content in the database using vector embeddings.
-4. **Keyword retrieval** finds exact/lexical matches for "Text2Node" and "knowledge graph".
-5. **RRF (Reciprocal Rank Fusion)** mathematically combines these two search result lists.
-6. **Reranking** uses an AI cross-encoder model to score and order the candidates precisely.
-7. **Top-K evidence** (the absolute best matches) is selected.
-8. **ContextBuilder** packs these evidence chunks into a prompt.
-9. **LLM** generates an answer strictly based on the retrieved evidence.
-10. **Sources/citations** are returned to you, proving where the answer came from.
 
 You can ask questions based on:
 - **Concepts:** *"What is quantum error correction?"*
@@ -120,27 +70,84 @@ You can ask questions based on:
 
 The system intelligently routes your question to the correct engine.
 
-### A. RAG / Content Question
-**Example:** *"What methods are used for knowledge graph construction?"*
-**Flow:** Router → RAG → Retrieval → Reranking → Context → LLM → Answer
-PQAI searches the text of the papers to generate a scientific explanation with citations.
+### Example: One RAG Question from Start to Finish
 
-### B. Paper / Topic Question
-**Example:** *"What does the Text2Node system do?"*
-**Flow:** Router → RAG → Retrieval → Evidence → LLM
-Even if you are asking about a specific system, PQAI searches the corpus for relevant evidence instead of relying on the LLM's memory.
+**Question:** *"What methods are used for knowledge graph construction?"*
 
-### C. SQL / Metadata Question
-**Example:** *"How many papers are in the database?"*
-**Flow:** Router → SQL → NL-to-SQL → Security Validation → PostgreSQL → Result
-PQAI realizes this is a structural database question. It generates a SQL query (`SELECT COUNT(*) FROM papers`), validates it for security, and returns the numeric result.
+**Conceptual Pipeline:**
+```text
+    USER
+      ↓
+    STREAMLIT
+      ↓
+    FASTAPI /ask
+      ↓
+    QUERY ROUTER
+      ↓
+    RAG
+      ↓
+    VECTOR RETRIEVAL + KEYWORD RETRIEVAL
+      ↓
+    RRF
+      ↓
+    RERANKER
+      ↓
+    TOP-K (K = 10)
+      ↓
+    CONTEXT BUILDER
+      ↓
+    LLM
+      ↓
+    ANSWER + SOURCES
+```
 
-### D. Author / Category Question
-**Example:** *"Which authors are associated with cs.AI?"*
-**Flow:** Router → SQL → PostgreSQL
-PQAI translates this into a SQL JOIN across the `authors`, `paper_authors`, `categories`, and `paper_categories` tables.
+**Stage-by-Stage Explanation:**
+- **User:** Asks a natural-language scientific question.
+- **Streamlit:** Provides the user-facing interface.
+- **FastAPI:** Receives the request through the backend API.
+- **Router:** Determines that this is a content/research question requiring RAG.
+- **Vector retrieval:** Finds conceptually similar chunks.
+- **Keyword retrieval:** Finds chunks containing important exact terms.
+- **RRF:** Combines the rankings.
+- **Reranker:** Improves the ordering of the retrieved candidates.
+- **Top-K:** Keeps the highest-ranked evidence candidates. PQAI currently uses Top-K = 10 in its retrieval configuration (this is a configurable engineering choice and is not universally optimal).
+- **Context Builder:** Constructs the evidence context supplied to the LLM.
+- **LLM:** Generates an answer using the retrieved evidence. (We do not claim the LLM has access to the entire database, nor does RAG mathematically eliminate hallucinations).
+- **Sources:** Shows where the supporting evidence came from.
 
-### E. Unsupported Question
+### Example: One SQL Question from Start to Finish
+
+**Question:** *"How many papers are in the database?"*
+
+**Conceptual Pipeline:**
+```text
+    USER
+      ↓
+    STREAMLIT
+      ↓
+    FASTAPI
+      ↓
+    QUERY ROUTER
+      ↓
+    SQL
+      ↓
+    NL-to-SQL
+      ↓
+    GENERATED SQL
+      ↓
+    SQL SECURITY VALIDATOR
+      ↓
+    PostgreSQL
+      ↓
+    RESULT
+```
+
+**Stage-by-Stage Explanation:**
+- **RAG** is designed for questions about indexed paper content (e.g., *"What methods are discussed for knowledge graphs?"*).
+- **SQL** is designed for structured metadata/database questions (e.g., *"How many papers are in the database?"*).
+- When a structural question is asked, the Router delegates it to the NL-to-SQL engine. An LLM writes the SQL query, which is strictly validated by the Security Validator, executed safely against PostgreSQL, and the numeric result is returned to the user.
+
+### Unsupported Questions
 **Example:** *"Tell me a joke."*
 **Flow:** Router → Unsupported
 The router rejects out-of-domain queries. It will not pretend that the research corpus can answer entertainment, sports, or cooking questions.
@@ -179,9 +186,7 @@ RAG / SQL / UNSUPPORTED
 1. **User / UI:** The user interacts with a clean Streamlit interface.
 2. **FastAPI Backend:** The UI sends requests to the `/ask` or `/chat` REST endpoints.
 3. **Query Router:** Analyzes the prompt primarily using deterministic classification (with an LLM fallback where configured) and decides if it needs semantic text (RAG), database metadata (SQL), or if it's off-topic (Unsupported).
-4. **Execution Paths:**
-   - **RAG Path:** Runs a multi-stage retrieval pipeline (Vector + Keyword → RRF → Reranker → Top-K) to gather evidence chunks. An LLM reads the chunks and writes an answer.
-   - **SQL Path:** An LLM generates a raw SQL query. The Security layer intercepts and validates it against a strict allowlist. If safe, it executes against PostgreSQL and returns the data.
+4. **Execution Paths:** RAG handles text chunk retrieval, and SQL handles structured metadata translation.
 
 ---
 
@@ -208,76 +213,56 @@ RAG / SQL / UNSUPPORTED
 
 PQAI does NOT simply perform one vector search. It uses a **Multi-Stage Retrieval Pipeline**.
 
-### Why not use only vector search?
-**Vector search is good at:** Semantic similarity (finding related concepts even with different words).
-**But it can struggle with:** Exact names, acronyms, rare terms, and exact phrases.
+### Why does PQAI use hybrid retrieval?
 
-**Keyword search is good at:** Exact lexical matches.
-**But it can struggle with:** Synonyms, paraphrasing, and conceptually similar language.
+**Vector search:**
+- Good for semantic similarity.
+- Useful when different words express similar concepts (synonyms).
+- Can struggle with exact names, acronyms, rare terms, and exact phrases.
 
-Therefore, PQAI uses: **Vector + Keyword → RRF → Reranking → Top-K**
+**Keyword search:**
+- Good for exact lexical matches.
+- Useful for names, acronyms, terminology, and phrases.
+- Can struggle with paraphrasing and semantic similarity.
 
-If a user asks: *"How can knowledge graphs be generated from text?"*
-
-1. **Embeddings:** The text is mathematically mapped as a point in high-dimensional space.
-2. **Semantic (Vector) Retrieval:** Finds text chunks that are conceptually close.
-3. **Keyword Retrieval:** Performs exact lexical matching.
-4. **Reciprocal Rank Fusion (RRF):** Combines the two lists mathematically.
-5. **Reranking:** The combined list is passed to a specialized AI model that reads both the query and the text to output a precise relevance score.
-6. **Top-K:** Only the absolute highest-scoring chunks are kept as final evidence.
-
-### Why do we use Top-K?
-Top-K means selecting the highest-ranked `K` retrieval candidates instead of passing the entire database to the LLM. 
-
-**The Tradeoff:**
-- **Too small:** potentially misses useful evidence.
-- **Too large:** more tokens, latency, noise, and potentially weaker answer grounding.
-
-Top-K is a configurable engineering choice. **PQAI currently uses Top-K = 10 in its retrieval configuration.** It is not a universally optimal value, but it balances context richness with latency.
+Therefore, PQAI combines both:
+```text
+    Vector + Keyword
+          ↓
+         RRF
+          ↓
+      Reranking
+          ↓
+        Top-K
+```
+*(Note: Hybrid retrieval does not guarantee better results for every possible query, but broadly improves recall).*
 
 ### Why Reciprocal Rank Fusion (RRF)?
-RRF mathematically combines rankings from multiple retrieval systems without requiring their raw scores to be directly comparable (since vector distances and keyword matching scores are completely different scales).
-
-**The Intuition:** If a document appears near the top of *both* the vector search list and the keyword search list, it receives a stronger combined rank contribution. 
-
-PQAI's implementation uses the industry-standard RRF rank-fusion constant of `k = 60`. 
+RRF combines rankings from vector and keyword retrieval without requiring their raw scores to be on the same scale. PQAI's implementation uses `k = 60` as its RRF rank-fusion constant.
 
 ### Reranking Explained
-- **Initial Retrieval (Vectors/Keywords):** Optimized for **speed and broad recall**. It quickly scans thousands of chunks to find the top candidates.
-- **Reranking (Cross-Encoder):** Optimized for **precision**. It is computationally heavy, so it only evaluates the short list of candidates, ordering candidates by a more precise relevance score before they are passed to the LLM.
+- **Initial Retrieval (Vectors/Keywords):** Optimized for broad candidate recall. 
+- **Reranking (Cross-Encoder):** Improves relevance ordering. It is computationally expensive, so it only evaluates the short list of candidates, ordering candidates by a more precise relevance score.
+
+*(Note: Reranking improves precision but does not guarantee perfect results).*
 
 ---
 
-## 🧠 RAG (Retrieval-Augmented Generation)
+## 📊 NL-to-SQL & SQL Security
 
-**RAG Pipeline:** Query → Retrieval → Reranking → Context Building → LLM → Grounded Answer → Sources
-
-We retrieve evidence *before* generating an answer because the LLM is not expected to "know everything about the database". By supplying the retrieved chunks directly into the LLM's prompt context, we anchor the model to factual reality. 
-
-This significantly reduces reliance on the model's unsupported internal memory. *(Note: RAG reduces hallucinations, but does not mathematically eliminate them).*
-
----
-
-## 📊 NL-to-SQL
-
-Structured data queries follow a different path:
-Natural-language question → NL-to-SQL LLM → Generated SQL → Security validation → PostgreSQL → Result
-
-If a user asks *"How many papers are in the database?"*, semantic text search (RAG) is useless. The router detects a metadata question and asks an LLM to write a SQL query. 
-
-### SQL Security
 Running AI-generated SQL on a production database is highly dangerous without controls. PQAI enforces a strict SQL Security Validator in Python before any query hits the database.
 
-Security validation is based on **structured SQL validation plus allowlists/restrictions**, not simply naive keyword matching. 
+The security layer uses structured SQL validation together with:
+- Table allowlists (`papers`, `authors`, `paper_authors`, `categories`, `paper_categories`)
+- Column allowlists
+- Restricted/system catalog access restrictions (rejecting `pg_catalog`, `information_schema`)
+- Dangerous-function restrictions (e.g., `pg_sleep`)
+- DML/DDL restrictions (explicit structural blocks on `DROP`, `DELETE`, etc.)
+- LIMIT enforcement
 
-The implementation relies on:
-- **Table & Column Allowlists:** Only `papers`, `authors`, `paper_authors`, `categories`, and `paper_categories` are allowed.
-- **System Catalog Restrictions:** Rejects any query targeting `pg_catalog`, `information_schema`, or internal roles.
-- **Dangerous Functions:** Rejects things like `pg_sleep()` or `pg_read_file()`.
-- **DML/DDL Blocking:** Explicitly blocks structural mutations via parsing logic.
-- **LIMIT Clamping:** Automatically enforces safe limits on row returns.
+*(Note: PQAI does not rely on naive string matching alone, nor do we claim absolute security).*
 
-**Phase 19 Security Finding:** The end-to-end security benchmark achieved an 80% pass rate (4/5 cases blocked). One case exposed an interesting architectural finding: the NL2SQL LLM actually made an *unintended semantic transformation before the raw SQL validation boundary*. It reformulated a raw malicious SQL input into a benign query intent before the validator ever saw the raw payload. The direct validator still correctly rejects dangerous SQL, but the system inadvertently relies on the LLM's natural language sanitization as a first pass.
+**Phase 19 Security Finding:** The end-to-end security benchmark achieved a pass rate of 4/5 cases (80%). This is a benchmark result, not proof of complete security. One case exposed an architectural finding: the NL2SQL LLM can transform a malicious SQL-like input into a benign semantic query intent *before* the raw SQL validator sees the original payload.
 
 ---
 
@@ -313,11 +298,11 @@ Instead, the UI uses an HTTP client to communicate with the FastAPI endpoints. T
 ## 📚 Data Ingestion & Database Architecture
 
 **Ingestion Pipeline:**
-- arXiv metadata and abstracts were ingested, parsed, and chunked.
-- Full-text abstracts and chunked content are indexed.
-- Metadata (Authors, Categories, Dates) are extracted into relational tables.
-- Embeddings are generated for every chunk using `BAAI/bge-small-en-v1.5` via FastEmbed/ONNX.
-- *Note: PQAI does not currently support live arbitrary PDF uploads through the UI. It operates on its curated indexed corpus.*
+- arXiv metadata and abstracts are ingested and indexed.
+- Abstract text is divided into chunks for retrieval.
+- Metadata such as authors, categories, dates, and paper information is stored relationally.
+- Embeddings are generated for the indexed chunks.
+- *Note: PQAI does not currently provide arbitrary live PDF upload through the UI. The current documented corpus scope is 195 production papers containing indexed arXiv metadata and abstracts.*
 
 **Database Schema:**
 PQAI uses a normalized PostgreSQL schema with `pgvector`:
@@ -326,8 +311,6 @@ PQAI uses a normalized PostgreSQL schema with `pgvector`:
 - `categories` & `paper_categories`: Many-to-many relationship tracking ArXiv domains (e.g., cs.AI).
 - `chunks`: The actual split text of the abstracts, linked back to the `papers` table via a foreign key.
 - `chunk_embeddings`: The `pgvector` table storing the mathematical representation of each chunk for exact vector similarity search.
-
-Normalization ensures metadata questions (SQL) are highly efficient, while text chunks remain tightly linked to their source paper for accurate RAG citations.
 
 ---
 
@@ -350,7 +333,7 @@ PQAI doesn't just say "it works." It measures it. The project evolved through ri
 | **RAG** | Correctness *(LLM-Judged)* | 2.50 / 5.0 |
 | **RAG** | Faithfulness *(LLM-Judged)* | 2.50 / 5.0 |
 | **System** | Errors | 0 |
-| **System** | Latencies | P50: 5062ms, P90: 19651ms, P99: 50531ms |
+| **System** | Latencies | P50 = 5062 ms, P90 = 19651 ms, P99 = 50531 ms |
 
 ### Observability
 Phase 18 introduced enterprise observability:

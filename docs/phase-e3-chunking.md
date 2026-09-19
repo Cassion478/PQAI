@@ -20,6 +20,7 @@ E3 implements a straightforward **deterministic word-split chunker**:
 - **Chunk Size:** 250 words.
 - **Overlap:** 30 words.
 *(Note: These are engineering defaults designed to produce reasonable LLM context windows, not scientifically proven optimal values. Adjustments are expected in future phases if needed.)*
+**Validation:** The chunker rigorously validates configuration. It rejects invalid setups (e.g., `target_words <= 0` or `overlap_words >= target_words`) with an explicit `ValueError` rather than silently allowing pathological chunking.
 
 ## 6. Page Metadata Handling
 E3 never flattens a PDF into a single blind string. Each chunk natively records a `page_numbers` array. 

@@ -8,6 +8,11 @@ class DocumentChunker:
     preserving page metadata.
     """
     def __init__(self, target_words: int = 250, overlap_words: int = 30):
+        if target_words <= 0:
+            raise ValueError("target_words must be greater than 0")
+        if overlap_words < 0 or overlap_words >= target_words:
+            raise ValueError("overlap_words must satisfy 0 <= overlap_words < target_words")
+
         self.target_words = target_words
         self.overlap_words = overlap_words
         self.strategy_name = f"word_split_{target_words}_{overlap_words}"
@@ -53,10 +58,8 @@ class DocumentChunker:
             if end == total_words:
                 break
                 
-            # Prevent infinite loop if overlap >= target
+            # Advance start by (target - overlap)
             step = self.target_words - self.overlap_words
-            if step <= 0:
-                step = 1
             start += step
             chunk_index += 1
             

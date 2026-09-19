@@ -1,0 +1,70 @@
+import os
+import logging
+from typing import Optional
+import psycopg
+
+from ingestion.document_models import DocumentIngestionResult
+from ingestion.document_parser import PDFParser
+from ingestion.document_repository import DocumentRepository
+
+logger = logging.getLogger("document_ingestion")
+
+class DocumentIngestionService:
+    """
+    Coordinates E2 Document Ingestion Foundation pipeline:
+    Validate -> Hash -> Parse -> Check Duplicates -> Persist
+    """
+    def __init__(self, conn: psycopg.Connection, parser: Optional[PDFParser] = None):
+        self.conn = conn
+        self.parser = parser or PDFParser()
+        self.repo = DocumentRepository(conn)
+
+    def ingest_pdf(self, filepath: str, collection_id: str) -> DocumentIngestionResult:
+        """
+        Safely processes a PDF and persists a metadata record if successful.
+        Does NOT implement chunking, embedding, or authorization yet.
+        """
+        filename = os.path.basename(filepath)
+        result = DocumentIngestionResult(success=False, filepath=filepath, filename=filename)
+
+        try:
+            # 1. Structural Validation (Collection Exists)
+            if not self.repo.collection_exists(collection_id):
+                result.error_message = "Target collection does not exist."
+                return result
+
+            # 2. Extract & Hash (Pure functional, no DB state changes)
+            content_hash, pages = self.parser.parse(filepath)
+            result.content_hash = content_hash
+            result.pages = pages
+            result.page_count = len(pages)
+
+            # 3. Database Persistence (Transactional)
+            with self.conn.transaction():
+                # Enforce Duplicate Policy: Same content in same collection -> Duplicate
+                # Our schema has UNIQUE(collection_id, content_hash), so this avoids an IntegrityError.
+                if self.repo.is_duplicate(collection_id, content_hash):
+                    result.error_message = "Duplicate document in collection."
+                    return result
+
+                doc_id = self.repo.insert_document(
+                    collection_id=collection_id,
+                    filepath=filepath,
+                    filename=filename,
+                    content_hash=content_hash
+                )
+                
+                result.document_id = doc_id
+                result.success = True
+                logger.info(f"Successfully ingested {filename} (ID: {doc_id}) into collection {collection_id}")
+                
+        except (ValueError, FileNotFoundError) as e:
+            # Safe domain errors
+            logger.warning(f"Validation/Extraction failed for {filepath}: {e}")
+            result.error_message = str(e)
+        except Exception as e:
+            # Unexpected errors
+            logger.error(f"Unexpected ingestion failure for {filepath}: {e}")
+            result.error_message = "An unexpected error occurred during ingestion."
+
+        return result

@@ -33,3 +33,18 @@ class DocumentRepository:
                 RETURNING id
             """, (collection_id, filepath, filename, content_hash))
             return str(cur.fetchone()[0])
+
+    def insert_chunks(self, chunks: list, strategy_name: str) -> None:
+        """
+        Inserts generated document chunks.
+        Expected to be called inside a transaction boundary.
+        """
+        if not chunks:
+            return
+
+        with self.conn.cursor() as cur:
+            # We use executemany for efficiency
+            cur.executemany("""
+                INSERT INTO chunks (document_id, paper_id, chunk_index, content, chunking_strategy, page_numbers)
+                VALUES (%s, NULL, %s, %s, %s, %s)
+            """, [(c.document_id, c.chunk_index, c.text, strategy_name, c.page_numbers) for c in chunks])

@@ -18,3 +18,10 @@ class DocumentIngestionResult:
     page_count: int = 0
     pages: List[DocumentPage] = field(default_factory=list)
     error_message: Optional[str] = None
+
+@dataclass
+class DocumentChunk:
+    document_id: str
+    chunk_index: int
+    text: str
+    page_numbers: List[int]

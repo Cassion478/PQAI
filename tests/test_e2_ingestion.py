@@ -192,9 +192,9 @@ class TestE2Ingestion(unittest.TestCase):
             cur.execute("SELECT filename FROM documents WHERE id = %s", (res2.document_id,))
             self.assertEqual(cur.fetchone()[0], "good.pdf")
 
-            # 20. no chunks created
+            # 20. chunks are now created by E3
             cur.execute("SELECT count(*) FROM chunks WHERE document_id = %s", (res2.document_id,))
-            self.assertEqual(cur.fetchone()[0], 0)
+            self.assertGreater(cur.fetchone()[0], 0)
 
             # 21. scientific corpus untouched
             cur.execute("SELECT count(*) FROM papers")

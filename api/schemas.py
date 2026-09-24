@@ -56,6 +56,25 @@ class AskResponse(BaseModel):
     answer: str
     sources: List[SourceItem]
 
+class PersonalSourceItem(BaseModel):
+    document_id: str
+    filename: str
+    page_numbers: List[int]
+    chunk_id: str
+    chunk_index: int
+
+class PersonalAskRequest(BaseModel):
+    query: str = Field(..., min_length=1, description="The question to ask")
+    collection_id: str = Field(..., description="The user's collection ID to search within")
+    document_id: Optional[str] = Field(None, description="Optional document ID to restrict search to a single document")
+    top_k: int = Field(5, ge=1, le=20, description="Number of chunks to provide as context")
+
+class PersonalAskResponse(BaseModel):
+    query: str
+    answer: str
+    sources: List[PersonalSourceItem]
+    collection_id: str
+
 class HealthResponse(BaseModel):
     status: str
 

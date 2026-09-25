@@ -216,9 +216,24 @@ class LLMService:
                 self._fallback_provider = fb_provider
                 self._fallback_client, self._fallback_model = _build_client(fb_provider, fb_model or None)
 
-    def _build_prompt(self, query: str, context: str, is_judge: bool) -> str:
+    def _build_prompt(self, query: str, context: str, is_judge: bool, prompt_type: str = "scientific") -> str:
         if is_judge:
             return f"{query}\n\n{context}"
+
+        if prompt_type == "personal":
+            return (
+                "You are an assistant answering a question based ONLY on the user's personal documents.\n"
+                "ANSWERING POLICY & GUIDELINES:\n"
+                "1. Answer using ONLY the supplied evidence.\n"
+                "2. Avoid inventing facts not supported by the evidence.\n"
+                "3. Say clearly if the evidence is insufficient to answer the question.\n"
+                "4. Distinguish uncertainty when the documents are unclear.\n"
+                "5. Preserve source attribution using exact source numbers in brackets (e.g., [1], [2]).\n"
+                "6. Do NOT fabricate citations.\n\n"
+                f"Context:\n{context}\n\n"
+                f"Question:\n{query}"
+            )
+
         return (
             "You are an expert scientific research assistant for the PQAI paper repository.\n"
             "Your goal is to provide a clear, accurate, and comprehensive answer to the user's research question.\n\n"
@@ -242,7 +257,7 @@ class LLMService:
         )
 
     def generate(self, query: str, context: str, is_judge: bool = False,
-                 span=None) -> str:
+                 prompt_type: str = "scientific", span=None) -> str:
         """
         Generate a response using the primary provider with optional fallback.
 
@@ -254,7 +269,7 @@ class LLMService:
         if not self.client:
             return f"This is a mock response because no valid provider was found. I would have answered: {query}"
 
-        prompt = self._build_prompt(query, context, is_judge)
+        prompt = self._build_prompt(query, context, is_judge, prompt_type)
 
         # Attempt primary
         try:

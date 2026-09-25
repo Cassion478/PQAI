@@ -5,7 +5,8 @@ PAGES = {
     "◉  Research Chat": "chat",
     "✦  Ask PQAI": "ask",
     "⌘  SQL Explorer": "sql",
-    "🎯 Unified Router": "router"
+    "🎯 Unified Router": "router",
+    "📁 Personal Documents": "personal"
 }
 
 def render_navigation():

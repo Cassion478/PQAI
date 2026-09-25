@@ -14,6 +14,7 @@ from ui.components.search import render_search_tab
 from ui.components.ask import render_ask_tab
 from ui.components.chat import render_chat_tab
 from ui.components.sql import render_sql_tab
+from ui.components.personal import render_personal_tab
 
 def main():
     st.set_page_config(
@@ -58,6 +59,8 @@ def main():
         render_sql_tab(client)
     elif page == "router":
         render_router_tab(client, session_id=session_id)
+    elif page == "personal":
+        render_personal_tab(client)
 
 if __name__ == "__main__":
     main()

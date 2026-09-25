@@ -174,7 +174,7 @@ class TestE2Ingestion(unittest.TestCase):
         self.assertFalse(res.success)
         self.assertIn("collection does not exist", res.error_message.lower())
 
-    def test_18_to_21_database_safety(self):
+    def test_18_to_21_integrated_pipeline_database_safety(self):
         # 18. failed extraction leaves no document record
         corrupt_path = self._create_invalid_file("bad.pdf", b"Not a PDF")
         res = self.service.ingest_pdf(corrupt_path, self.collection_id)
@@ -192,9 +192,9 @@ class TestE2Ingestion(unittest.TestCase):
             cur.execute("SELECT filename FROM documents WHERE id = %s", (res2.document_id,))
             self.assertEqual(cur.fetchone()[0], "good.pdf")
 
-            # 20. no chunks created
+            # 20. Integrated pipeline (E2+E3) creates chunks successfully
             cur.execute("SELECT count(*) FROM chunks WHERE document_id = %s", (res2.document_id,))
-            self.assertEqual(cur.fetchone()[0], 0)
+            self.assertGreater(cur.fetchone()[0], 0)
 
             # 21. scientific corpus untouched
             cur.execute("SELECT count(*) FROM papers")

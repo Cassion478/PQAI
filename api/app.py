@@ -574,3 +574,206 @@ def route_query(request: RouterRequest):
         span.emit()
         raise_http_error(code, request_id=span.request_id)
 
+
+# =====================================================================
+# PHASE E9 - PERSONAL DOCUMENT API
+# =====================================================================
+
+from fastapi import UploadFile, File, Form
+from pydantic import ValidationError
+import os
+import tempfile
+import uuid
+
+from api.schemas import (
+    CollectionCreateRequest, CollectionResponse, DocumentResponse, PersonalAskRequest, PersonalAskResponse
+)
+from ingestion.document_ingestion import DocumentIngestionService
+from ingestion.document_embedder import DocumentEmbeddingProcessor
+from generation.personal_rag import PersonalRAGService, PersonalContextBuilder
+from generation.personal_validator import PersonalAnswerValidator
+
+def _get_default_user_id(conn):
+    # E9: Mock identity resolution. Authentication is NOT implemented.
+    with conn.cursor() as cur:
+        cur.execute("SELECT id FROM users ORDER BY id LIMIT 1")
+        res = cur.fetchone()
+        if not res:
+            cur.execute("INSERT INTO users (username) VALUES ('default_api_user') RETURNING id")
+            uid = cur.fetchone()[0]
+            conn.commit()
+            return uid
+        return res[0]
+
+@app.post("/personal/collections", response_model=CollectionResponse)
+def create_personal_collection(request: CollectionCreateRequest):
+    pool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+    
+    try:
+        with pool.connection() as conn:
+            user_id = _get_default_user_id(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO collections (user_id, name) VALUES (%s, %s) RETURNING id, name", 
+                    (user_id, request.name)
+                )
+                row = cur.fetchone()
+                conn.commit()
+                return CollectionResponse(id=str(row[0]), name=row[1])
+    except Exception as e:
+        logger.error(f"Error creating collection: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@app.get("/personal/collections")
+def list_personal_collections():
+    pool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+        
+    try:
+        with pool.connection() as conn:
+            user_id = _get_default_user_id(conn)
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, name FROM collections WHERE user_id = %s", (user_id,))
+                rows = cur.fetchall()
+                return [CollectionResponse(id=str(r[0]), name=r[1]) for r in rows]
+    except Exception as e:
+        logger.error(f"Error listing collections: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@app.post("/personal/collections/{collection_id}/documents", response_model=DocumentResponse)
+def upload_personal_document(collection_id: str, file: UploadFile = File(...)):
+    if not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are supported")
+        
+    pool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+        
+    # Temporary file storage
+    tmp_dir = tempfile.mkdtemp()
+    path = os.path.join(tmp_dir, file.filename)
+    try:
+        with open(path, 'wb') as f:
+            f.write(file.file.read())
+            
+        with pool.connection() as conn:
+            # Enforce Isolation
+            with conn.cursor() as cur:
+                user_id = _get_default_user_id(conn)
+                cur.execute("SELECT id FROM collections WHERE id = %s AND user_id = %s", (collection_id, user_id))
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="Collection not found")
+            
+            # Ingest
+            ingestion_service = DocumentIngestionService(conn)
+            ingest_result = ingestion_service.ingest_pdf(path, collection_id)
+            
+            if not ingest_result.success:
+                status_code = 409 if "Duplicate" in str(ingest_result.error_message) else 400
+                raise HTTPException(status_code=status_code, detail=ingest_result.error_message)
+                
+            # Embed
+            embedder = DocumentEmbeddingProcessor(conn)
+            embedding_count = embedder.embed_document(ingest_result.document_id)
+            
+            return DocumentResponse(
+                document_id=ingest_result.document_id,
+                filename=ingest_result.filename,
+                page_count=ingest_result.page_count,
+                chunk_count=embedding_count,
+                embedding_count=embedding_count
+            )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error uploading document: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+        os.rmdir(tmp_dir)
+
+@app.get("/personal/collections/{collection_id}/documents")
+def list_personal_documents(collection_id: str):
+    pool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+        
+    try:
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                user_id = _get_default_user_id(conn)
+                cur.execute("SELECT id FROM collections WHERE id = %s AND user_id = %s", (collection_id, user_id))
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="Collection not found")
+                    
+                cur.execute("SELECT id, filename, created_at FROM documents WHERE collection_id = %s", (collection_id,))
+                rows = cur.fetchall()
+                return [{"document_id": str(r[0]), "filename": r[1], "created_at": r[2]} for r in rows]
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error listing documents: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+from pydantic import BaseModel
+from typing import Optional
+class AskBody(BaseModel):
+    query: str
+    document_id: Optional[str] = None
+    top_k: int = 5
+
+@app.post("/personal/collections/{collection_id}/ask", response_model=PersonalAskResponse)
+def ask_personal_question(collection_id: str, body: AskBody):
+    pool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+        
+    span = new_span()
+    try:
+        with pool.connection() as conn:
+            # Collection auth
+            user_id = _get_default_user_id(conn)
+            with conn.cursor() as cur:
+                cur.execute("SELECT id FROM collections WHERE id = %s AND user_id = %s", (collection_id, user_id))
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="Collection not found")
+            
+            # Setup E6 dependencies
+            vector_repo = VectorRepository(conn)
+            vector_service = VectorSearchService(embedding_service=services["embedding"], repository=vector_repo)
+            
+            context_builder = PersonalContextBuilder()
+            llm_service = LLMService()
+            validator = PersonalAnswerValidator(llm_service)
+            
+            rag_service = PersonalRAGService(
+                vector_search_service=vector_service,
+                context_builder=context_builder,
+                llm_service=llm_service,
+                validator=validator
+            )
+            
+            req = PersonalAskRequest(
+                query=body.query,
+                collection_id=collection_id,
+                document_id=body.document_id,
+                top_k=body.top_k
+            )
+            
+            response = rag_service.answer(req)
+            
+            span.end()
+            span.emit()
+            return response
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error asking personal question: {e}")
+        span.end()
+        span.emit()
+        raise HTTPException(status_code=500, detail="Internal server error")

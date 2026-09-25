@@ -126,3 +126,18 @@ class RouterResponse(BaseModel):
     rag_response: Optional[AskResponse] = None
     direct_response: Optional[str] = None
     execution_time_ms: float
+
+class CollectionCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, description="The name of the collection")
+
+class CollectionResponse(BaseModel):
+    id: str
+    name: str
+
+class DocumentResponse(BaseModel):
+    document_id: str
+    filename: str
+    page_count: int
+    chunk_count: int
+    embedding_count: int
+

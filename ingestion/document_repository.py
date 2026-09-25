@@ -48,3 +48,78 @@ class DocumentRepository:
                 INSERT INTO chunks (document_id, paper_id, chunk_index, content, chunking_strategy, page_numbers)
                 VALUES (%s, NULL, %s, %s, %s, %s)
             """, [(c.document_id, c.chunk_index, c.text, strategy_name, c.page_numbers) for c in chunks])
+
+    def get_unembedded_chunks(self, model_name: str, model_version: str,
+                              collection_id: Optional[str] = None,
+                              document_id: Optional[str] = None,
+                              limit: int = 100) -> list:
+        """
+        Fetches personal document chunks that do not yet have embeddings for the specified model.
+        Returns a list of tuples: (chunk_id, document_id, content)
+        """
+        query = """
+            SELECT c.id, c.document_id, c.content
+            FROM chunks c
+            LEFT JOIN chunk_embeddings ce
+              ON c.id = ce.chunk_id
+              AND ce.embedding_model = %s
+              AND ce.model_version = %s
+        """
+
+        # Build dynamic WHERE clause based on filters
+        where_clauses = [
+            "c.document_id IS NOT NULL",
+            "c.paper_id IS NULL",
+            "ce.id IS NULL"
+        ]
+        params = [model_name, model_version]
+
+        if document_id:
+            where_clauses.append("c.document_id = %s")
+            params.append(document_id)
+
+        if collection_id:
+            # Need to join with documents to filter by collection_id
+            query = """
+                SELECT c.id, c.document_id, c.content
+                FROM chunks c
+                JOIN documents d ON c.document_id = d.id
+                LEFT JOIN chunk_embeddings ce
+                  ON c.id = ce.chunk_id
+                  AND ce.embedding_model = %s
+                  AND ce.model_version = %s
+            """
+            where_clauses.append("d.collection_id = %s")
+            params.append(collection_id)
+
+        query += " WHERE " + " AND ".join(where_clauses)
+        query += " ORDER BY c.document_id, c.chunk_index LIMIT %s"
+        params.append(limit)
+
+        with self.conn.cursor() as cur:
+            cur.execute(query, params)
+            return cur.fetchall()
+
+    def insert_chunk_embeddings(self, embeddings_data: list) -> None:
+        """
+        Inserts batch of chunk embeddings into the database safely.
+        embeddings_data: list of (chunk_id, embedding_model, model_version, dimensions, embedding)
+        """
+        if not embeddings_data:
+            return
+
+        with self.conn.cursor() as cur:
+            # Since dimension is the same for the whole batch:
+            dimensions = embeddings_data[0][3]
+            query = f"""
+                INSERT INTO chunk_embeddings (chunk_id, embedding_model, model_version, dimensions, embedding)
+                VALUES (%s, %s, %s, %s, %s::vector({dimensions}))
+                ON CONFLICT (chunk_id, embedding_model, model_version) DO NOTHING
+            """
+
+            # format tuples to use string representation of the embedding array for PGVector
+            formatted_data = [
+                (t[0], t[1], t[2], t[3], str(t[4])) for t in embeddings_data
+            ]
+
+            cur.executemany(query, formatted_data)

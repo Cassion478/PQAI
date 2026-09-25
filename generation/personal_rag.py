@@ -39,37 +39,31 @@ class PersonalContextBuilder:
 
             context_parts = []
             sources = []
-            doc_source_map = {}  # document_id -> source_number
             current_tokens = 0
 
             # Reserve some tokens for the LLM system prompt / question instructions
             effective_budget = max(0, token_budget - 500)
 
             for r in unique_results:
-                doc_key = str(r.document_id)
-                is_new_doc = doc_key not in doc_source_map
-                source_number = doc_source_map[doc_key] if not is_new_doc else (len(doc_source_map) + 1)
-                
                 # Format page numbers nicely
                 pages_str = ", ".join(map(str, r.page_numbers)) if r.page_numbers else "Unknown"
                 
+                source_number = len(sources) + 1
                 chunk_text = f"--- Source [{source_number}] ---\nDocument: {r.filename} (Pages: {pages_str})\nContent:\n{r.content}\n\n"
                 chunk_tokens = len(self.encoding.encode(chunk_text))
 
                 if current_tokens + chunk_tokens > effective_budget:
                     break # Reached token budget
 
-                if is_new_doc:
-                    doc_source_map[doc_key] = source_number
-                    sources.append(
-                        PersonalSourceItem(
-                            document_id=r.document_id,
-                            filename=r.filename,
-                            page_numbers=r.page_numbers,
-                            chunk_id=str(r.chunk_id),
-                            chunk_index=r.chunk_index
-                        )
+                sources.append(
+                    PersonalSourceItem(
+                        document_id=r.document_id,
+                        filename=r.filename,
+                        page_numbers=r.page_numbers,
+                        chunk_id=str(r.chunk_id),
+                        chunk_index=r.chunk_index
                     )
+                )
 
                 context_parts.append(chunk_text)
                 current_tokens += chunk_tokens
@@ -131,7 +125,7 @@ class PersonalRAGService:
             span.provider = getattr(self.llm_service, "provider", "unknown")
             span.model = getattr(self.llm_service, "model_name", "unknown")
             
-        if not raw_results:
+        if not sources:
             answer_text = "I could not find any relevant information in your personal documents to answer this question."
         else:
             answer_text = self.llm_service.generate(

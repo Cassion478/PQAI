@@ -28,16 +28,21 @@ Foreign keys with `ON DELETE CASCADE` ensure that deleting a user or collection 
 The existing 195-paper scientific corpus remains untouched in the `papers` table. Their chunks retain their `paper_id` references. Global retrieval queries against the scientific corpus will implicitly (or explicitly) filter for `paper_id IS NOT NULL`.
 
 ## 6. Authorization Model
-The LLM and Router **do not grant authorization**. The flow is strictly:
+The LLM and Router **must not grant authorization**. The planned architecture flow (to be implemented in E5/E6/E8) is:
 1. Client requests a search within `collection_ids = [A, B]`.
 2. The FastAPI layer (or a centralized authorization service) verifies that the current user owns collections A and B.
 3. Only the authorized collection IDs are passed down to the Vector and Keyword search repositories, filtering the candidate generation step (`WHERE document_id IN (...)`).
 
+**IMPORTANT CLARIFICATION:**
+E1 establishes the database-level structural separation for this isolation. **E1 does NOT yet provide** complete API authorization enforcement, collection-aware retrieval, or cross-user security enforcement. Do not assume `WHERE collection_id = ...` is already protecting users, as the retrieval logic modifications belong to later phases.
+
 ## 7. Why RLS is Deferred
-PostgreSQL Row-Level Security (RLS) is deferred for E1. PQAI relies on connection pooling (e.g., `psycopg` ConnectionPool). Using RLS safely with a pool requires passing transaction-local context (`set_config('app.current_user_id', ...)`) every time a connection is checked out. A missed reset leaks data across tenants. Since PQAI currently lacks an established authenticated session identity, centralized application-level authorization (`WHERE collection_id IN (authorized_list)`) is used for this extension stage. RLS can be introduced later when the session model is established.
+PostgreSQL Row-Level Security (RLS) is **DEFERRED**.
+
+PQAI currently lacks an established authenticated session identity and transaction-local tenant context. Application-level authorization is therefore the current planned approach for this extension stage. RLS can be evaluated later when the authentication/session model exists.
 
 ## 8. Current Lack of Production Authentication
-The current PQAI API does **not** have real authentication (no JWTs, sessions, etc.). We do not pretend the system has production authentication at this stage. 
+The current PQAI API does **not** have real authentication (no JWTs, sessions, etc.). We do not pretend the system has production authentication at this stage.
 
 ## 9. Future Authentication Boundary
 For E1, we establish a local/development ownership model. The API must eventually accept a secure token to identify `current_user`. Arbitrary client-supplied `user_id=some_other_user` payloads will not be trusted. The client will only supply `collection_ids`, and the server will enforce ownership.

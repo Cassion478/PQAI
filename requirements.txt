@@ -27,3 +27,6 @@ mlflow
 # UI Layer
 streamlit
 pandas
+
+# Document Parsing
+PyMuPDF==1.24.11

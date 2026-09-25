@@ -47,7 +47,7 @@ class PersonalContextBuilder:
             for r in unique_results:
                 # Format page numbers nicely
                 pages_str = ", ".join(map(str, r.page_numbers)) if r.page_numbers else "Unknown"
-                
+
                 source_number = len(sources) + 1
                 chunk_text = f"--- Source [{source_number}] ---\nDocument: {r.filename} (Pages: {pages_str})\nContent:\n{r.content}\n\n"
                 chunk_tokens = len(self.encoding.encode(chunk_text))
@@ -78,16 +78,20 @@ class PersonalContextBuilder:
             return final_context, sources
 
 
+from generation.personal_validator import PersonalAnswerValidator
+
 class PersonalRAGService:
     def __init__(
         self,
         vector_search_service: VectorSearchService,
         context_builder: PersonalContextBuilder,
-        llm_service: LLMService
+        llm_service: LLMService,
+        validator: Optional[PersonalAnswerValidator] = None
     ):
         self.vector_search_service = vector_search_service
         self.context_builder = context_builder
         self.llm_service = llm_service
+        self.validator = validator or PersonalAnswerValidator(llm_service)
 
     def answer(self, request: PersonalAskRequest, span=None) -> PersonalAskResponse:
         """
@@ -96,7 +100,7 @@ class PersonalRAGService:
         """
         if span:
             span.start_retrieval()
-            
+
         # 1. E5 Personal Document Retrieval
         # Strictly enforces collection boundary and uses E5 vector search
         raw_results = self.vector_search_service.search_personal(
@@ -105,16 +109,16 @@ class PersonalRAGService:
             document_id=request.document_id,
             top_k=request.top_k
         )
-        
+
         if span:
             span.end_retrieval()
 
         # 2. Context Construction
         if span:
             span.start_context()
-            
+
         context_text, sources = self.context_builder.build(raw_results)
-        
+
         if span:
             span.end_context()
             span.source_count = len(sources)
@@ -124,24 +128,39 @@ class PersonalRAGService:
             span.start_llm()
             span.provider = getattr(self.llm_service, "provider", "unknown")
             span.model = getattr(self.llm_service, "model_name", "unknown")
-            
+
         if not sources:
             answer_text = "I could not find any relevant information in your personal documents to answer this question."
         else:
             answer_text = self.llm_service.generate(
-                query=request.query, 
-                context=context_text, 
+                query=request.query,
+                context=context_text,
                 prompt_type="personal",
                 span=span
             )
-            
+
         if span:
             span.end_llm()
 
-        # 4. Build Response
+        # 4. Validation
+        if span:
+            span.start_validation = True
+
+        validation_result = self.validator.validate(
+            answer=answer_text,
+            context_text=context_text,
+            sources=sources,
+            span=span
+        )
+
+        if span:
+            span.end_validation = True
+
+        # 5. Build Response
         return PersonalAskResponse(
             query=request.query,
             answer=answer_text,
             sources=sources,
-            collection_id=request.collection_id
+            collection_id=request.collection_id,
+            validation=validation_result
         )

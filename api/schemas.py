@@ -69,11 +69,25 @@ class PersonalAskRequest(BaseModel):
     document_id: Optional[str] = Field(None, description="Optional document ID to restrict search to a single document")
     top_k: int = Field(5, ge=1, le=20, description="Number of chunks to provide as context")
 
+from enum import Enum
+
+class ValidationStatus(str, Enum):
+    SUPPORTED = "SUPPORTED"
+    UNSUPPORTED = "UNSUPPORTED"
+    INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
+    INVALID_CITATION = "INVALID_CITATION"
+    VALIDATION_UNAVAILABLE = "VALIDATION_UNAVAILABLE"
+
+class PersonalValidationResult(BaseModel):
+    status: ValidationStatus
+    details: Optional[str] = None
+
 class PersonalAskResponse(BaseModel):
     query: str
     answer: str
     sources: List[PersonalSourceItem]
     collection_id: str
+    validation: Optional[PersonalValidationResult] = None
 
 class HealthResponse(BaseModel):
     status: str

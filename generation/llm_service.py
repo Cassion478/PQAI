@@ -220,6 +220,19 @@ class LLMService:
         if is_judge:
             return f"{query}\n\n{context}"
 
+        if prompt_type == "personal_validator":
+            return (
+                "You are an impartial validator evaluating an answer against provided evidence.\n"
+                "Your task is to determine whether the provided answer is supported by the context.\n"
+                "You must output EXACTLY ONE of the following keywords on the first line: SUPPORTED, UNSUPPORTED, or INSUFFICIENT_EVIDENCE.\n\n"
+                "Rules:\n"
+                "- If the answer makes claims not found in the context, output UNSUPPORTED.\n"
+                "- If the context lacks sufficient information to answer the question and the answer correctly states this, output INSUFFICIENT_EVIDENCE.\n"
+                "- If the answer is accurate relative to the context, output SUPPORTED.\n\n"
+                f"Context Evidence:\n{context}\n\n"
+                f"Generated Answer to Evaluate:\n{query}"
+            )
+
         if prompt_type == "personal":
             return (
                 "You are an assistant answering a question based ONLY on the user's personal documents.\n"

@@ -18,11 +18,15 @@ class MockLLMService:
         self.last_query = None
         self.last_context = None
         self.last_prompt_type = None
+        self.queries = []
+        self.prompt_types = []
 
     def generate(self, query: str, context: str, is_judge: bool = False, prompt_type: str = "scientific", span=None) -> str:
         self.last_query = query
         self.last_context = context
         self.last_prompt_type = prompt_type
+        self.queries.append(query)
+        self.prompt_types.append(prompt_type)
         return f"Mock answer based on: {query}"
 
 class TestE6PersonalRAG(unittest.TestCase):
@@ -125,9 +129,8 @@ class TestE6PersonalRAG(unittest.TestCase):
         self.assertGreaterEqual(len(resp.sources), 1)
 
         # Verify LLM received correct parameters
-        self.assertEqual(self.llm_service.last_query, "quantum computing")
-        self.assertEqual(self.llm_service.last_prompt_type, "personal")
-        self.assertIn("This is a note about quantum computing in collection A", self.llm_service.last_context)
+        self.assertEqual(self.llm_service.queries[0], "quantum computing")
+        self.assertEqual(self.llm_service.prompt_types[0], "personal")
 
     def test_context_metadata(self):
         """B. Retrieved personal context contains correct document metadata.

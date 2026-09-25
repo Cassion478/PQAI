@@ -67,7 +67,26 @@ def render_personal_tab(client):
     col_docs, col_chat = st.columns([1, 2])
 
     with col_docs:
-        st.subheader("📄 Documents")
+        if "upload_success" in st.session_state:
+            res = st.session_state.upload_success
+            st.success(f"✅ **Document uploaded successfully**\n\n`{res['filename']}`\n\nPages: {res['page_count']} · Chunks: {res['chunk_count']} · Embeddings: {res.get('embedding_count', res['chunk_count'])}")
+            del st.session_state.upload_success
+
+        st.subheader("📑 Documents in this collection")
+        
+        # List Documents
+        try:
+            docs = client.list_personal_documents(st.session_state.active_collection_id)
+            if docs:
+                st.caption(f"Available documents: {len(docs)}")
+                for d in docs:
+                    st.markdown(f"- 📄 `{d['filename']}`")
+            else:
+                st.info("No documents in this collection.")
+        except Exception as e:
+            st.error(f"Error fetching documents: {e}")
+
+        st.markdown("---")
         
         # Upload
         uploaded_file = st.file_uploader("Upload PDF", type=["pdf"])
@@ -77,25 +96,16 @@ def render_personal_tab(client):
                     try:
                         bytes_data = uploaded_file.read()
                         res = client.upload_personal_document(st.session_state.active_collection_id, bytes_data, uploaded_file.name)
-                        st.success(f"Uploaded {res['filename']}! ({res['page_count']} pages, {res['chunk_count']} chunks)")
+                        st.session_state.upload_success = res
+                        st.rerun()
                     except Exception as e:
-                        st.error(f"Upload failed: {e}")
-
-        st.markdown("---")
-        # List Documents
-        try:
-            docs = client.list_personal_documents(st.session_state.active_collection_id)
-            if docs:
-                for d in docs:
-                    st.markdown(f"**{d['filename']}**")
-                    st.caption(f"Added: {d['created_at'][:10]}")
-            else:
-                st.info("No documents in this collection.")
-        except Exception as e:
-            st.error(f"Error fetching documents: {e}")
+                        if hasattr(e, 'status_code') and e.status_code == 409:
+                            st.warning("⚠️ **This document is already uploaded in this collection.**\n\nYou can ask questions about the existing document below.")
+                        else:
+                            st.error(f"Upload failed: {e}")
 
     with col_chat:
-        st.subheader("💬 Ask Questions")
+        st.subheader("💬 Ask questions about your documents")
         
         cid = st.session_state.active_collection_id
         if cid not in st.session_state.personal_chat_history:

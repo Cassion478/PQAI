@@ -13,13 +13,27 @@ def render_personal_tab(client):
     if "personal_chat_history" not in st.session_state:
         st.session_state.personal_chat_history = {} # collection_id -> list of messages
 
+
+    def handle_api_error(e):
+        if hasattr(e, 'status_code') and e.status_code == 401:
+            st.warning("Session expired. Please log in again.")
+            st.session_state.token = None
+            st.session_state.personal_collections = []
+            st.session_state.active_collection_id = None
+            st.session_state.personal_chat_history = {}
+            time.sleep(1)
+            st.rerun()
+        else:
+            st.error(f"Error: {e}")
+
     # Function to refresh collections
     def refresh_collections():
         try:
             cols = client.list_personal_collections()
             st.session_state.personal_collections = cols
         except Exception as e:
-            st.error(f"Error loading collections: {e}")
+            handle_api_error(e)
+
 
     # Initial load
     if not st.session_state.personal_collections:

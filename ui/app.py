@@ -29,7 +29,8 @@ def main():
 
     # Initialize Central API Client
     api_url = os.getenv("PQAI_API_URL", "http://localhost:8000")
-    client = PQAIClient(base_url=api_url)
+    token = st.session_state.get("token")
+    client = PQAIClient(base_url=api_url, token=token)
 
     # Render Sidebar Navigation
     page = render_navigation()

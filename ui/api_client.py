@@ -16,13 +16,32 @@ class PQAIClient:
     Encapsulates REST endpoints (/health, /ready, /search, /ask, /sql, /router)
     and Server-Sent Events (SSE) streaming (/chat).
     """
-    def __init__(self, base_url: Optional[str] = None, timeout: float = 90.0):
+    def __init__(self, base_url: Optional[str] = None, timeout: float = 90.0, token: Optional[str] = None):
         url = base_url or os.getenv("PQAI_API_URL", "http://localhost:8000")
         self.base_url = url.rstrip("/")
         self.timeout = timeout
+        self.token = token
 
     def _get_client(self) -> httpx.Client:
-        return httpx.Client(timeout=self.timeout)
+        headers = {}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        return httpx.Client(timeout=self.timeout, headers=headers)
+        
+    def login(self, username, password):
+        url = f"{self.base_url}/auth/token"
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                res = client.post(url, json={"username": username, "password": password})
+                if res.status_code == 401:
+                    raise APIClientError("Incorrect username or password", status_code=401)
+                res.raise_for_status()
+                return res.json()["access_token"]
+        except httpx.HTTPStatusError as e:
+            raise APIClientError(f"HTTP Error: {e}", status_code=e.response.status_code)
+        except Exception as e:
+            raise APIClientError(f"Connection Error: {e}")
+
 
     def get_health(self) -> Dict[str, Any]:
         """Check application liveness via GET /health."""

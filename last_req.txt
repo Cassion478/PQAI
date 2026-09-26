@@ -1,0 +1,935 @@
+<USER_REQUEST>
+Yes. **E10 is now complete and merged into `main`**, and since you've also manually verified page numbers and validation display, this is a good point to stop adding features and do a proper **full architecture review**.
+
+I would make the review a formal checkpoint before we start any new extension.
+
+## Current PQAI state
+
+We now have:
+
+```text
+PQAI
+│
+├── Original Scientific Research System
+│   ├── Database
+│   ├── Ingestion
+│   ├── Chunking
+│   ├── Embeddings
+│   ├── Vector Retrieval
+│   ├── Keyword Retrieval
+│   ├── Hybrid RRF
+│   ├── Re-ranking
+│   ├── Retrieval Evaluation
+│   ├── RAG
+│   ├── RAG Evaluation
+│   ├── NL → SQL
+│   ├── SQL Security
+│   ├── NL → SQL Evaluation
+│   ├── Query Router
+│   ├── FastAPI
+│   ├── Streamlit
+│   └── Observability
+│
+└── Personal Document System
+    ├── Collections
+    ├── PDF Ingestion
+    ├── Page-aware Chunking
+    ├── Embeddings
+    ├── Collection-scoped Retrieval
+    ├── Personal RAG
+    ├── Source/Citation Metadata
+    ├── Answer Validation
+    ├── Evaluation
+    ├── FastAPI
+    └── Streamlit UI
+```
+
+That's a significant milestone.
+
+---
+
+# What I want to review
+
+The review should **not change code initially**.
+
+We should inspect the entire architecture and answer:
+
+### 1. Architecture
+
+```text
+UI
+ ↓
+API
+ ↓
+Services
+ ↓
+Repositories
+ ↓
+PostgreSQL / pgvector
+```
+
+Check whether responsibilities are properly separated.
+
+### 2. Data model
+
+Review:
+
+```text
+users
+collections
+documents
+papers
+chunks
+chunk_embeddings
+```
+
+and verify that scientific and personal data remain correctly separated.
+
+### 3. Retrieval
+
+Review both paths:
+
+```text
+Scientific:
+Query
+ ↓
+Vector + Keyword
+ ↓
+RRF
+ ↓
+Reranker
+ ↓
+Evidence
+```
+
+and:
+
+```text
+Personal:
+Query
+ ↓
+Embedding
+ ↓
+Collection-scoped Vector Search
+ ↓
+Evidence
+```
+
+We should explicitly decide whether personal retrieval should eventually gain hybrid/RRF/reranking or whether that would be unnecessary complexity.
+
+### 4. RAG
+
+Review:
+
+```text
+Retrieval
+ ↓
+Context construction
+ ↓
+LLM
+ ↓
+Sources
+ ↓
+Validation
+```
+
+and determine whether there are architectural weaknesses.
+
+### 5. Security
+
+This deserves special attention.
+
+We need to document the difference between:
+
+```text
+collection isolation
+```
+
+and:
+
+```text
+actual authentication/authorization
+```
+
+Right now we have the former, but not a real authenticated user identity.
+
+That's acceptable for the current system, but it must be clearly documented.
+
+### 6. NL → SQL
+
+Review the existing implementation and determine:
+
+```text
+What does NL→SQL currently query?
+Why does it exist?
+How secure is it?
+Can it naturally extend to personal metadata?
+Should it remain scientific-only?
+```
+
+**We should not decide to add personal NL→SQL until after this review.**
+
+### 7. Evaluation
+
+Review whether our evaluation methodology is actually measuring the things we claim.
+
+Especially:
+
+```text
+retrieval
+RAG
+validation
+NL→SQL
+security
+multi-collection isolation
+performance
+```
+
+And we'll keep the E8 evaluator caveat visible rather than pretending the hardcoded benchmark numbers were dynamically verified.
+
+### 8. Observability
+
+Review:
+
+```text
+Prometheus
+OpenTelemetry
+MLflow
+logging
+```
+
+and make sure personal document content isn't accidentally exposed through telemetry.
+
+### 9. API
+
+Review the E9 API contract:
+
+```text
+POST collections
+GET collections
+POST documents
+GET documents
+POST ask
+```
+
+and determine whether it's clean enough to become the foundation for future clients.
+
+### 10. UI
+
+Review both:
+
+```text
+Scientific UI
+Personal Documents UI
+```
+
+and make sure E10 didn't create coupling or regressions.
+
+---
+
+# Most importantly: identify architectural gaps
+
+At the end, I want a table like:
+
+| Area            | Current state | Risk | Action |
+| --------------- | ------------- | ---- | ------ |
+| Database        | ...           | ...  | ...    |
+| Retrieval       | ...           | ...  | ...    |
+| RAG             | ...           | ...  | ...    |
+| Validation      | ...           | ...  | ...    |
+| Security        | ...           | ...  | ...    |
+| API             | ...           | ...  | ...    |
+| UI              | ...           | ...  | ...    |
+| Evaluation      | ...           | ...  | ...    |
+| Observability   | ...           | ...  | ...    |
+| Personal NL→SQL | ...           | ...  | ...    |
+
+And classify every finding as:
+
+```text
+CRITICAL
+HIGH
+MEDIUM
+LOW
+FUTURE
+```
+
+**But don't turn this into a ranking of features.** It's an engineering risk/readiness classification.
+
+---
+
+# I recommend using Antigravity for this
+
+Because Antigravity has the repository and Git history, give it a **read-only architecture audit**.
+
+Use this prompt:
+
+```text
+Perform a COMPLETE READ-ONLY ARCHITECTURE REVIEW of the current PQAI repository.
+
+IMPORTANT:
+This is an architecture audit only.
+
+DO NOT modify files.
+DO NOT create files.
+DO NOT create commits.
+DO NOT create branches.
+DO NOT create PRs.
+DO NOT merge anything.
+DO NOT refactor anything.
+
+The current main branch contains:
+
+- Original PQAI Phases 0–19
+- Personal Document Extension E1–E10
+- E10 has already been merged into main.
+
+The repository is now at a major architecture checkpoint.
+
+==================================================
+OBJECTIVE
+==================================================
+
+Review the ENTIRE current PQAI architecture as it exists now.
+
+The purpose is to understand:
+
+1. What we have actually built.
+2. How all components interact.
+3. Whether the architecture is internally consistent.
+4. Whether scientific and personal document paths are properly isolated.
+5. What technical/security/evaluation gaps remain.
+6. Which limitations are intentional MVP limitations.
+7. Which issues should be fixed before adding new capabilities.
+8. Whether the architecture is ready for another extension.
+9. Whether NL-to-SQL should remain scientific-only or can naturally extend to personal documents.
+10. What the next logical engineering step should be AFTER this review.
+
+DO NOT invent features that are not present.
+
+==================================================
+PART 1 — REPOSITORY STRUCTURE
+==================================================
+
+Inspect the repository structure.
+
+Identify the major modules/packages:
+
+- API
+- UI
+- database
+- ingestion
+- retrieval
+- generation
+- evaluation
+- observability
+- tests
+- migrations
+- documentation
+
+Explain the responsibility of each.
+
+Identify any modules whose responsibilities overlap suspiciously.
+
+==================================================
+PART 2 — END-TO-END ARCHITECTURE
+==================================================
+
+Trace the complete scientific request path.
+
+For example:
+
+UI
+→ FastAPI
+→ router
+→ retrieval
+→ reranking
+→ RAG
+→ validation/evaluation
+→ response
+
+Use the actual implementation.
+
+Then trace the complete personal document path:
+
+Collection creation
+→ PDF upload
+→ ingestion
+→ chunking
+→ embedding
+→ storage
+→ retrieval
+→ context building
+→ LLM
+→ validation
+→ API
+→ Streamlit
+
+Document the actual flow.
+
+==================================================
+PART 3 — DATABASE ARCHITECTURE
+==================================================
+
+Inspect all relevant migrations and models.
+
+Review:
+
+- users
+- collections
+- documents
+- papers
+- chunks
+- chunk_embeddings
+- relationships
+- indexes
+- constraints
+- foreign keys
+- uniqueness
+- pgvector configuration
+
+Pay special attention to the shared chunks table.
+
+Verify the Exclusive Arc constraint:
+
+paper_id XOR document_id
+
+Explain whether this architecture correctly prevents a chunk from simultaneously belonging to scientific and personal data.
+
+Review collection/document/chunk isolation.
+
+Identify any missing indexes that are actually necessary based on current query patterns.
+
+Do NOT propose indexes merely because they might theoretically be useful.
+
+==================================================
+PART 4 — PERSONAL DATA ISOLATION
+==================================================
+
+Trace every personal retrieval/query path.
+
+Verify:
+
+collection_id filtering
+document_id filtering
+scientific/personal chunk filtering
+
+Check for possible cross-collection leakage.
+
+Check whether UI/API/service/repository layers each enforce the correct boundary.
+
+IMPORTANT:
+
+Distinguish:
+
+1. Data isolation
+2. Application authorization
+3. Authentication
+
+Document clearly that the current default_api_user is a development identity shim rather than real authentication.
+
+Do not describe username/default user selection as authentication.
+
+==================================================
+PART 5 — INGESTION
+==================================================
+
+Review personal PDF ingestion.
+
+Verify:
+
+- file validation
+- PDF validation
+- encryption/password handling
+- corrupt PDF handling
+- empty text handling
+- SHA-256 hashing
+- duplicate semantics
+- transaction behavior
+- chunk creation
+- page metadata
+- embedding behavior
+
+Identify the known limitation:
+
+document ingestion and embedding are not one atomic transaction.
+
+Explain the consequence.
+
+Also review the current RAM buffering behavior for uploads.
+
+==================================================
+PART 6 — CHUNKING
+==================================================
+
+Review:
+
+- target chunk size
+- overlap
+- determinism
+- page preservation
+- chunk indexes
+- uniqueness
+- retry/idempotency behavior
+
+Check compatibility between scientific and personal chunks.
+
+==================================================
+PART 7 — EMBEDDINGS
+==================================================
+
+Review:
+
+- model
+- dimensions
+- model/version metadata
+- indexing
+- batching
+- idempotency
+- scientific vs personal behavior
+
+Confirm whether scientific embeddings are protected from accidental personal processing.
+
+==================================================
+PART 8 — RETRIEVAL
+==================================================
+
+Compare the two retrieval systems.
+
+SCIENTIFIC:
+
+vector
++
+keyword
+→ RRF
+→ reranking
+
+PERSONAL:
+
+vector
+→ collection filtering
+→ evidence
+
+Explain the architectural differences.
+
+Do NOT automatically recommend adding hybrid/RRF/reranking to personal documents.
+
+Instead evaluate whether the current design is appropriate and what tradeoffs exist.
+
+==================================================
+PART 9 — RAG
+==================================================
+
+Review scientific RAG and personal RAG separately.
+
+For personal RAG inspect:
+
+- context building
+- source numbering
+- source metadata
+- context limits
+- oversized chunks
+- no-context behavior
+- LLM invocation
+- citation/source mapping
+
+Check that source metadata is application/database authoritative rather than generated by the LLM.
+
+==================================================
+PART 10 — VALIDATION
+==================================================
+
+Review E7.
+
+Explain:
+
+SUPPORTED
+UNSUPPORTED
+INSUFFICIENT_EVIDENCE
+VALIDATION_UNAVAILABLE
+
+Verify deterministic checks happen before semantic validation.
+
+Verify validation cannot turn validator failure into SUPPORTED.
+
+Clearly explain what validation does NOT guarantee.
+
+==================================================
+PART 11 — NL TO SQL
+==================================================
+
+Review the existing NL-to-SQL system in detail.
+
+Document:
+
+- supported schema
+- generation process
+- SQL validation
+- SELECT-only rules
+- LIMIT
+- timeout
+- read-only behavior
+- allowlists
+- evaluation methodology
+- router integration
+
+Then answer this architecture question:
+
+"Would NL-to-SQL naturally apply to personal documents?"
+
+Analyze at least these categories:
+
+A. Personal document metadata
+   Examples:
+   - number of documents
+   - number of pages
+   - list documents
+   - upload dates
+
+B. Unstructured document content
+   Examples:
+   - "What does the report say about X?"
+
+C. Tables/data extracted from PDFs
+
+For each category explain whether:
+
+RAG,
+SQL,
+or a hybrid architecture
+
+is the appropriate mechanism.
+
+Do NOT implement anything.
+
+==================================================
+PART 12 — QUERY ROUTING
+==================================================
+
+Review the existing router.
+
+Explain:
+
+- supported intents
+- routing boundaries
+- whether personal queries are currently routed through the existing router
+- whether personal RAG is intentionally API-scoped
+- whether router changes would be required for a unified personal/scientific experience
+
+Do NOT modify router code.
+
+==================================================
+PART 13 — API
+==================================================
+
+Review all personal API endpoints.
+
+Check:
+
+- request schemas
+- response schemas
+- status codes
+- error handling
+- ownership checks
+- collection filtering
+- upload behavior
+- ask behavior
+
+Identify any API contracts that should be stabilized before future development.
+
+==================================================
+PART 14 — STREAMLIT
+==================================================
+
+Review E10.
+
+Confirm:
+
+- scientific UI remains unchanged
+- personal navigation
+- collection selection
+- collection creation
+- upload
+- document listing
+- chat
+- source display
+- page display
+- validation display
+- collection-specific chat state
+- collection switching
+
+Confirm UI does not directly access the database or internal RAG services.
+
+==================================================
+PART 15 — OBSERVABILITY
+==================================================
+
+Review:
+
+- Prometheus
+- OpenTelemetry
+- MLflow
+- logging
+
+Check specifically that personal document contents, extracted text, and sensitive document data are not unnecessarily logged.
+
+Identify any privacy risks.
+
+==================================================
+PART 16 — TESTING
+==================================================
+
+Review the complete test suite.
+
+Report:
+
+- total tests
+- unit tests
+- integration tests
+- API tests
+- UI tests
+- security tests
+- isolation tests
+- evaluation tests
+
+Do NOT blindly trust hardcoded/static evaluation metrics.
+
+Explicitly identify any evaluation results that are dynamically verified versus statically reported.
+
+Review test gaps.
+
+==================================================
+PART 17 — PERFORMANCE
+==================================================
+
+Review known performance characteristics.
+
+Identify bottlenecks such as:
+
+- embedding generation
+- LLM latency
+- PDF processing
+- upload memory usage
+- database retrieval
+- reranking
+
+Do not invent measurements.
+
+Only report measurements that are actually present in the repository/tests/docs.
+
+==================================================
+PART 18 — SECURITY MODEL
+==================================================
+
+Create a clear security model.
+
+Separate:
+
+Authentication
+Authorization
+Collection isolation
+SQL security
+Prompt injection
+Document trust
+Filesystem access
+API exposure
+Logging/privacy
+
+Identify which are:
+
+IMPLEMENTED
+PARTIALLY IMPLEMENTED
+NOT IMPLEMENTED
+INTENTIONALLY DEFERRED
+
+==================================================
+PART 19 — ARCHITECTURAL DEBT
+==================================================
+
+Identify technical debt.
+
+Classify findings:
+
+CRITICAL
+HIGH
+MEDIUM
+LOW
+FUTURE
+
+Do not use "best/worst" or subjective rankings.
+
+Every finding must include concrete evidence from the code.
+
+==================================================
+PART 20 — WHAT WE HAVE BUILT
+==================================================
+
+Give a concise but technically accurate description of PQAI as it exists now.
+
+It should explain why this is more than a simple "chat with PDF" RAG application.
+
+Discuss:
+
+- scientific corpus
+- retrieval experimentation
+- hybrid retrieval
+- reranking
+- evaluation
+- NL-to-SQL
+- SQL security
+- RAG
+- answer validation
+- personal collections
+- document isolation
+- API
+- UI
+- observability
+
+Do not exaggerate capabilities.
+
+==================================================
+PART 21 — WHAT IS STILL MISSING
+==================================================
+
+Separate findings into:
+
+A. Required before another extension
+B. Safe known limitations
+C. Future improvements
+D. Potential new capabilities
+
+Do not automatically recommend implementing everything.
+
+==================================================
+PART 22 — NEXT-STEP OPTIONS
+==================================================
+
+Propose architecture-level next-step OPTIONS only.
+
+Potential categories may include:
+
+- authentication/authorization
+- personal metadata NL-to-SQL
+- unified query router
+- stronger personal retrieval
+- table extraction
+- OCR
+- background ingestion
+- persistent chat
+- improved evaluation
+- production hardening
+
+For each option explain:
+
+Purpose
+Current prerequisite
+Architecture impact
+Whether it should be a separate phase
+
+Do NOT select or implement the next phase for us.
+
+==================================================
+FINAL REPORT FORMAT
+==================================================
+
+Return:
+
+# PQAI Architecture Review
+
+## 1. Executive Summary
+
+## 2. Current Architecture
+
+## 3. Scientific Pipeline
+
+## 4. Personal Document Pipeline
+
+## 5. Database Architecture
+
+## 6. Retrieval Architecture
+
+## 7. RAG + Validation
+
+## 8. NL-to-SQL Architecture
+
+## 9. API Architecture
+
+## 10. UI Architecture
+
+## 11. Security Model
+
+## 12. Observability
+
+## 13. Testing & Evaluation
+
+## 14. Performance
+
+## 15. Architectural Debt
+
+Use:
+
+| Finding | Evidence | Severity | Current Status |
+
+## 16. Known Limitations
+
+## 17. What Is Actually Complete
+
+## 18. What Is Not Complete
+
+## 19. Future Architecture Options
+
+## 20. NL-to-SQL for Personal Documents
+
+Give a specific technical analysis here.
+
+## 21. Recommended Decision Points
+
+Do not make the decision for us.
+Give the information needed to decide.
+
+IMPORTANT:
+READ-ONLY.
+NO FILE CHANGES.
+NO COMMITS.
+NO PR.
+NO MERGE.
+
+STOP after the report.
+```
+
+### What we'll do with the result
+
+Once Antigravity gives us that report, **paste it here before doing anything else**.
+
+I'll go through it with you section-by-section and separate:
+
+```text
+🟢 Architecture is solid
+🟡 Known limitation / acceptable
+🟠 Should consider fixing
+🔴 Must fix before next phase
+```
+
+Then we'll have a clean decision point:
+
+```text
+             E10 COMPLETE
+                  │
+                  ↓
+        ARCHITECTURE REVIEW
+                  │
+        ┌─────────┴─────────┐
+        ↓                   ↓
+   Fix blockers        No blockers
+        │                   │
+        └─────────┬─────────┘
+                  ↓
+       Choose next extension
+```
+
+And **only after that** we'll decide whether the next phase should be personal NL-to-SQL, authentication/authorization, stronger personal retrieval, table extraction, or something else. We won't add features just for the sake of making the phase count larger.
+
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-09-26T16:02:40+05:30.
+</ADDITIONAL_METADATA>

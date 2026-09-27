@@ -51,6 +51,21 @@ class DocumentEmbeddingProcessor:
                 if not chunks:
                     break
                     
+                # Heartbeat active processing and filter out invalid documents
+                doc_ids = list(set(c[1] for c in chunks))
+                with self.conn.cursor() as cur:
+                    cur.execute("""
+                        UPDATE documents 
+                        SET processing_started_at = CURRENT_TIMESTAMP 
+                        WHERE id = ANY(%s) AND status = 'PROCESSING' 
+                        RETURNING id
+                    """, (doc_ids,))
+                    valid_doc_ids = set(row[0] for row in cur.fetchall())
+                
+                chunks = [c for c in chunks if str(c[1]) in [str(vid) for vid in valid_doc_ids]]
+                if not chunks:
+                    continue
+                    
                 chunk_ids = [c[0] for c in chunks]
                 texts = [c[2] for c in chunks]
                 

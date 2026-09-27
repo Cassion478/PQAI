@@ -7,6 +7,8 @@ from unittest.mock import patch, MagicMock
 import psycopg
 
 from api.app import app, services
+from ingestion.document_embedder import DocumentEmbeddingProcessor
+from retrieval.vector_search import VectorRepository
 from api.auth import create_access_token, hash_password
 
 @pytest.fixture(scope="module", autouse=True)
@@ -150,3 +152,108 @@ def test_f2_active_processing():
                     )
                     assert response.status_code == 409
                     assert "currently being processed" in response.json()["detail"]
+
+
+def test_f2_active_processing_heartbeat():
+    with TestClient(app) as client:
+        with get_db() as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test Heartbeat"})
+            test_collection = resp.json()["id"]
+            
+            with db_conn.cursor() as cur:
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_started_at) VALUES (%s, 'dummy', 'heartbeat.pdf', 'heartbeat_hash', 'PROCESSING', NOW() - INTERVAL '15 minutes') RETURNING id", (test_collection,))
+                doc_id = cur.fetchone()[0]
+                cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'chunk content', 'fixed') RETURNING id", (doc_id,))
+                db_conn.commit()
+            
+            processor = DocumentEmbeddingProcessor(db_conn)
+            processor.embed_document(doc_id)
+            
+            with db_conn.cursor() as cur:
+                cur.execute("SELECT processing_started_at > NOW() - INTERVAL '1 minute' FROM documents WHERE id = %s", (doc_id,))
+                is_recent = cur.fetchone()[0]
+                assert is_recent, "Heartbeat failed to update processing_started_at"
+
+def test_f2_retrieval_status_isolation():
+    with TestClient(app) as client:
+        with get_db() as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test Retrieval Isolation"})
+            test_collection = resp.json()["id"]
+            
+            repo = VectorRepository(db_conn)
+            
+            with db_conn.cursor() as cur:
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'dummy', 'A.pdf', 'hashA', 'READY') RETURNING id", (test_collection,))
+                doc_a = cur.fetchone()[0]
+                cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'shared content A', 'fixed') RETURNING id", (doc_a,))
+                chunk_a = cur.fetchone()[0]
+                
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'dummy', 'B.pdf', 'hashB', 'PROCESSING') RETURNING id", (test_collection,))
+                doc_b = cur.fetchone()[0]
+                cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'shared content B', 'fixed') RETURNING id", (doc_b,))
+                chunk_b = cur.fetchone()[0]
+                
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'dummy', 'C.pdf', 'hashC', 'FAILED') RETURNING id", (test_collection,))
+                doc_c = cur.fetchone()[0]
+                cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'shared content C', 'fixed') RETURNING id", (doc_c,))
+                chunk_c = cur.fetchone()[0]
+                
+                vector = [0.1] * 384
+                cur.execute("INSERT INTO chunk_embeddings (chunk_id, embedding_model, model_version, dimensions, embedding) VALUES (%s, 'BAAI/bge-small-en-v1.5', 'v1.5', 384, %s)", (chunk_a, vector))
+                cur.execute("INSERT INTO chunk_embeddings (chunk_id, embedding_model, model_version, dimensions, embedding) VALUES (%s, 'BAAI/bge-small-en-v1.5', 'v1.5', 384, %s)", (chunk_b, vector))
+                cur.execute("INSERT INTO chunk_embeddings (chunk_id, embedding_model, model_version, dimensions, embedding) VALUES (%s, 'BAAI/bge-small-en-v1.5', 'v1.5', 384, %s)", (chunk_c, vector))
+                db_conn.commit()
+                
+            results = repo.search_personal(vector, 10, 'BAAI/bge-small-en-v1.5', 'v1.5', 384, test_collection)
+            doc_ids = [res.document_id for res in results]
+            assert str(doc_a) in doc_ids
+            assert str(doc_b) not in doc_ids
+            assert str(doc_c) not in doc_ids
+
+def test_f2_rag_status_isolation():
+    with TestClient(app) as client:
+        with get_db() as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test RAG"})
+            test_collection = resp.json()["id"]
+            
+            with db_conn.cursor() as cur:
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'dummy', 'rag.pdf', 'rag_hash', 'PROCESSING') RETURNING id", (test_collection,))
+                doc_id = cur.fetchone()[0]
+                cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'unique rag content', 'fixed') RETURNING id", (doc_id,))
+                chunk_id = cur.fetchone()[0]
+                vector = [0.1] * 384
+                cur.execute("INSERT INTO chunk_embeddings (chunk_id, embedding_model, model_version, dimensions, embedding) VALUES (%s, 'BAAI/bge-small-en-v1.5', 'v1.5', 384, %s)", (chunk_id, vector))
+                db_conn.commit()
+                
+            resp = client.post(f"/personal/collections/{test_collection}/ask", json={"query": "unique rag content"})
+            assert resp.status_code == 200
+            assert "unique rag content" not in resp.json().get("context_used", "")
+
+def test_f2_no_duplicate_embedding():
+    with TestClient(app) as client:
+        with get_db() as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test Dup Embed"})
+            test_collection = resp.json()["id"]
+            
+            with db_conn.cursor() as cur:
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'dummy', 'dup.pdf', 'dup_hash', 'PROCESSING') RETURNING id", (test_collection,))
+                doc_id = cur.fetchone()[0]
+                cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'chunk 1', 'fixed') RETURNING id", (doc_id,))
+                chunk1 = cur.fetchone()[0]
+                cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 1, 'chunk 2', 'fixed') RETURNING id", (doc_id,))
+                chunk2 = cur.fetchone()[0]
+                vector = [0.1] * 384
+                cur.execute("INSERT INTO chunk_embeddings (chunk_id, embedding_model, model_version, dimensions, embedding) VALUES (%s, 'BAAI/bge-small-en-v1.5', 'v1.5', 384, %s)", (chunk1, vector))
+                db_conn.commit()
+            
+            processor = DocumentEmbeddingProcessor(db_conn)
+            processor.embed_document(doc_id)
+            
+            with db_conn.cursor() as cur:
+                cur.execute("SELECT COUNT(*) FROM chunk_embeddings WHERE chunk_id IN (%s, %s)", (chunk1, chunk2))
+                count = cur.fetchone()[0]
+                assert count == 2, "Duplicate embeddings were inserted"

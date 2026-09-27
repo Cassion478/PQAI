@@ -748,15 +748,18 @@ def upload_personal_document(collection_id: str, file: UploadFile = File(...), c
                 if status == "READY":
                     raise HTTPException(status_code=409, detail="Document already exists and is fully processed.")
                 elif status == "PROCESSING":
-                    if repo.claim_stale_processing(document_id, stale_minutes=10):
+                    if repo.claim_stale_processing(document_id, stale_minutes=10, owner_token=owner_token):
                         conn.commit()
-                        logger.info(f"Claimed stale document {document_id} for recovery.")
+                        logger.info(f"Claimed stale document {document_id} for recovery with new owner.")
                     else:
                         raise HTTPException(status_code=409, detail="Document is currently being processed by another request.")
                 elif status == "FAILED":
-                    repo.update_document_status(document_id, "PROCESSING")
+                    with conn.cursor() as cur:
+                        cur.execute("UPDATE documents SET status = 'PROCESSING', processing_owner = %s, processing_started_at = CURRENT_TIMESTAMP WHERE id = %s AND status = 'FAILED'", (owner_token, document_id))
+                        if cur.rowcount == 0:
+                            raise HTTPException(status_code=409, detail="Failed to recover document")
                     conn.commit()
-                    logger.info(f"Recovering failed document {document_id}.")
+                    logger.info(f"Recovering failed document {document_id} with new owner.")
             except Exception as e:
                 raise
 

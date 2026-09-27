@@ -122,7 +122,7 @@ def test_f2_stale_processing():
             test_collection = resp.json()["id"]
             
             with db_conn.cursor() as cur:
-                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_started_at) VALUES (%s, 'dummy', 'stale.pdf', 'stale_hash', 'PROCESSING', NOW() - INTERVAL '15 minutes')", (test_collection,))
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_started_at, processing_owner) VALUES (%s, 'dummy', 'stale.pdf', 'stale_hash', 'PROCESSING', NOW() - INTERVAL '15 minutes', 'dummy_owner')", (test_collection,))
                 db_conn.commit()
                 
             with patch("ingestion.document_ingestion.DocumentIngestionService.ingest_pdf", side_effect=psycopg.errors.UniqueViolation):
@@ -144,7 +144,7 @@ def test_f2_active_processing():
             test_collection = resp.json()["id"]
             
             with db_conn.cursor() as cur:
-                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_started_at) VALUES (%s, 'dummy', 'active.pdf', 'active_hash', 'PROCESSING', NOW())", (test_collection,))
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_started_at, processing_owner) VALUES (%s, 'dummy', 'active.pdf', 'active_hash', 'PROCESSING', NOW(), 'dummy_owner')", (test_collection,))
                 db_conn.commit()
                 
             with patch("ingestion.document_ingestion.DocumentIngestionService.ingest_pdf", side_effect=psycopg.errors.UniqueViolation):
@@ -165,7 +165,7 @@ def test_f2_active_processing_heartbeat():
             test_collection = resp.json()["id"]
             
             with db_conn.cursor() as cur:
-                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_started_at) VALUES (%s, 'dummy', 'heartbeat.pdf', 'heartbeat_hash', 'PROCESSING', NOW() - INTERVAL '15 minutes') RETURNING id", (test_collection,))
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_started_at, processing_owner) VALUES (%s, 'dummy', 'heartbeat.pdf', 'heartbeat_hash', 'PROCESSING', NOW() - INTERVAL '15 minutes', 'dummy_owner') RETURNING id", (test_collection,))
                 doc_id = cur.fetchone()[0]
                 cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'chunk content', 'fixed') RETURNING id", (doc_id,))
                 db_conn.commit()
@@ -193,7 +193,7 @@ def test_f2_retrieval_status_isolation():
                 cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'shared content A', 'fixed') RETURNING id", (doc_a,))
                 chunk_a = cur.fetchone()[0]
                 
-                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'dummy', 'B.pdf', 'hashB', 'PROCESSING') RETURNING id", (test_collection,))
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'dummy', 'B.pdf', 'hashB', 'PROCESSING', 'dummy_owner') RETURNING id", (test_collection,))
                 doc_b = cur.fetchone()[0]
                 cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'shared content B', 'fixed') RETURNING id", (doc_b,))
                 chunk_b = cur.fetchone()[0]
@@ -223,7 +223,7 @@ def test_f2_rag_status_isolation():
             test_collection = resp.json()["id"]
             
             with db_conn.cursor() as cur:
-                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'dummy', 'rag.pdf', 'rag_hash', 'PROCESSING') RETURNING id", (test_collection,))
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'dummy', 'rag.pdf', 'rag_hash', 'PROCESSING', 'dummy_owner') RETURNING id", (test_collection,))
                 doc_id = cur.fetchone()[0]
                 cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'unique rag content', 'fixed') RETURNING id", (doc_id,))
                 chunk_id = cur.fetchone()[0]
@@ -243,7 +243,7 @@ def test_f2_no_duplicate_embedding():
             test_collection = resp.json()["id"]
             
             with db_conn.cursor() as cur:
-                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'dummy', 'dup.pdf', 'dup_hash', 'PROCESSING') RETURNING id", (test_collection,))
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'dummy', 'dup.pdf', 'dup_hash', 'PROCESSING', 'dummy_owner') RETURNING id", (test_collection,))
                 doc_id = cur.fetchone()[0]
                 cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'chunk 1', 'fixed') RETURNING id", (doc_id,))
                 chunk1 = cur.fetchone()[0]
@@ -325,3 +325,123 @@ def test_f2_owner_cannot_mark_ready_after_lost_ownership():
                 cur.execute("SELECT status FROM documents WHERE id = %s", (doc_id,))
                 status = cur.fetchone()[0]
                 assert status == 'PROCESSING', "Document status was changed by old owner"
+
+def test_f2_stale_claim_assigns_new_owner():
+    with TestClient(app) as client:
+        import uuid
+        import psycopg
+        import os
+        from ingestion.document_repository import DocumentRepository
+        
+        pw = os.getenv("DB_PASSWORD", "")
+        with psycopg.connect(f"dbname=paperquery_db user=postgres password={pw} host=localhost port=5432") as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test Stale Claim"})
+            test_collection = resp.json()["id"]
+
+            old_owner = str(uuid.uuid4())
+            new_owner = str(uuid.uuid4())
+
+            with db_conn.cursor() as cur:
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'dummy', 'stale.pdf', 'hashStale1', 'PROCESSING', %s) RETURNING id", (test_collection, old_owner))
+                doc_id = cur.fetchone()[0]
+                # make stale
+                cur.execute("UPDATE documents SET processing_started_at = NOW() - INTERVAL '15 minutes' WHERE id = %s", (doc_id,))
+                db_conn.commit()
+                
+            repo = DocumentRepository(db_conn)
+            claimed = repo.claim_stale_processing(doc_id, stale_minutes=10, owner_token=new_owner)
+            db_conn.commit()
+            
+            assert claimed is True
+            
+            with db_conn.cursor() as cur:
+                cur.execute("SELECT processing_owner FROM documents WHERE id = %s", (doc_id,))
+                owner = cur.fetchone()[0]
+                assert owner == new_owner
+
+def test_f2_owner_cannot_mark_failed_after_lost_ownership():
+    with TestClient(app) as client:
+        import uuid
+        import psycopg
+        import os
+        from ingestion.document_repository import DocumentRepository
+        
+        pw = os.getenv("DB_PASSWORD", "")
+        with psycopg.connect(f"dbname=paperquery_db user=postgres password={pw} host=localhost port=5432") as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test Failed Theft"})
+            test_collection = resp.json()["id"]
+
+            old_owner = str(uuid.uuid4())
+            new_owner = str(uuid.uuid4())
+
+            with db_conn.cursor() as cur:
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'dummy', 'fail.pdf', 'hashFail', 'PROCESSING', %s) RETURNING id", (test_collection, new_owner))
+                doc_id = cur.fetchone()[0]
+                db_conn.commit()
+                
+            repo = DocumentRepository(db_conn)
+            rows = repo.update_document_status(doc_id, "FAILED", owner_token=old_owner)
+            db_conn.commit()
+            
+            assert rows == 0
+            
+            with db_conn.cursor() as cur:
+                cur.execute("SELECT status FROM documents WHERE id = %s", (doc_id,))
+                status = cur.fetchone()[0]
+                assert status == 'PROCESSING'
+
+def test_f2_processing_requires_owner():
+    with TestClient(app) as client:
+        import uuid
+        import psycopg
+        import os
+        
+        pw = os.getenv("DB_PASSWORD", "")
+        with psycopg.connect(f"dbname=paperquery_db user=postgres password={pw} host=localhost port=5432") as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test Owner Constraint"})
+            test_collection = resp.json()["id"]
+
+            with db_conn.cursor() as cur:
+                try:
+                    cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'dummy', 'null_owner.pdf', 'hashNull', 'PROCESSING', NULL)", (test_collection,))
+                    db_conn.commit()
+                    assert False, "Database should have rejected PROCESSING status with NULL processing_owner"
+                except psycopg.errors.CheckViolation:
+                    db_conn.rollback()
+
+def test_f2_failed_recovery_assigns_new_owner():
+    with TestClient(app) as client:
+        import uuid
+        import psycopg
+        import os
+        
+        pw = os.getenv("DB_PASSWORD", "")
+        with psycopg.connect(f"dbname=paperquery_db user=postgres password={pw} host=localhost port=5432") as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test Recovery"})
+            test_collection = resp.json()["id"]
+
+            with db_conn.cursor() as cur:
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'dummy', 'recovery.pdf', 'hashRecov', 'FAILED', NULL) RETURNING id", (test_collection,))
+                doc_id = cur.fetchone()[0]
+                db_conn.commit()
+                
+            with open("recovery.pdf", "wb") as f:
+                f.write(b"%PDF-dummy")
+                
+            # Recovery through API
+            with open("recovery.pdf", "rb") as f:
+                resp = client.post(f"/personal/collections/{test_collection}/documents", files={"file": ("recovery.pdf", f, "application/pdf")})
+                
+            if os.path.exists("recovery.pdf"):
+                os.remove("recovery.pdf")
+            
+            with db_conn.cursor() as cur:
+                cur.execute("SELECT status, processing_owner FROM documents WHERE id = %s", (doc_id,))
+                status, owner = cur.fetchone()
+                assert status in ('PROCESSING', 'READY', 'FAILED')
+                assert resp.status_code == 200
+

@@ -36,7 +36,7 @@ class TestE5Retrieval(unittest.TestCase):
             cur.execute("INSERT INTO collections (user_id, name) VALUES (%s, 'ColA') RETURNING id", (cls.user_id,))
             cls.col_a_id = cur.fetchone()[0]
             
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'pathA1', 'quantum_notes_A.pdf', 'hashA1') RETURNING id", (cls.col_a_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'pathA1', 'quantum_notes_A.pdf', 'hashA1', 'READY') RETURNING id", (cls.col_a_id,))
             cls.doc_a1_id = cur.fetchone()[0]
             
             cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy, page_numbers) VALUES (%s, 0, 'This is a note about quantum computing in collection A.', 'test', ARRAY[1]) RETURNING id", (cls.doc_a1_id,))
@@ -54,11 +54,12 @@ class TestE5Retrieval(unittest.TestCase):
             cur.execute("INSERT INTO collections (user_id, name) VALUES (%s, 'ColB') RETURNING id", (cls.user_id,))
             cls.col_b_id = cur.fetchone()[0]
             
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'pathB1', 'quantum_notes_B.pdf', 'hashB1') RETURNING id", (cls.col_b_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'pathB1', 'quantum_notes_B.pdf', 'hashB1', 'READY') RETURNING id", (cls.col_b_id,))
             cls.doc_b1_id = cur.fetchone()[0]
             
             cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy, page_numbers) VALUES (%s, 0, 'This is a note about quantum computing in collection B.', 'test', ARRAY[1]) RETURNING id", (cls.doc_b1_id,))
             cls.chunk_b1_0_id = cur.fetchone()[0]
+            
             
             # Embed chunk B1_0
             vec_b = cls.embed_service.embed_text("This is a note about quantum computing in collection B.")

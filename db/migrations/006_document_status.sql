@@ -22,3 +22,5 @@ WHERE EXISTS (SELECT 1 FROM chunks c WHERE c.document_id = d.id)
 UPDATE documents 
 SET status = 'FAILED', processing_started_at = NULL
 WHERE status = 'PROCESSING' AND created_at < NOW() - INTERVAL '1 hour';
+
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS processing_owner VARCHAR;

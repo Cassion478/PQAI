@@ -33,20 +33,20 @@ class DocumentRepository:
                 return {"id": str(row[0]), "status": row[1], "processing_started_at": row[2]}
             return None
 
-    def update_document_status(self, document_id: str, status: str) -> None:
+    def update_document_status(self, document_id: str, status: str, owner_token: str = None) -> int:
         with self.conn.cursor() as cur:
-            if status == "PROCESSING":
-                cur.execute(
-                    "UPDATE documents SET status = %s, processing_started_at = CURRENT_TIMESTAMP WHERE id = %s",
-                    (status, document_id)
-                )
+            if owner_token:
+                if status == "PROCESSING":
+                    cur.execute("UPDATE documents SET status = %s, processing_started_at = CURRENT_TIMESTAMP WHERE id = %s AND (processing_owner = %s OR processing_owner IS NULL)", (status, document_id, owner_token))
+                else:
+                    cur.execute("UPDATE documents SET status = %s, processing_started_at = NULL WHERE id = %s AND (processing_owner = %s OR processing_owner IS NULL)", (status, document_id, owner_token))
             else:
-                cur.execute(
-                    "UPDATE documents SET status = %s, processing_started_at = NULL WHERE id = %s",
-                    (status, document_id)
-                )
-            
-    def claim_stale_processing(self, document_id: str, stale_minutes: int = 10) -> bool:
+                if status == "PROCESSING":
+                    cur.execute("UPDATE documents SET status = %s, processing_started_at = CURRENT_TIMESTAMP WHERE id = %s", (status, document_id))
+                else:
+                    cur.execute("UPDATE documents SET status = %s, processing_started_at = NULL WHERE id = %s", (status, document_id))
+            return cur.rowcount
+    def claim_stale_processing(self, document_id: str, stale_minutes: int = 10, **kwargs) -> bool:
         """Attempts to atomically claim a stale processing document. Returns True if claimed."""
         with self.conn.cursor() as cur:
             cur.execute(f"""
@@ -60,17 +60,24 @@ class DocumentRepository:
             return cur.fetchone() is not None
 
 
-    def insert_document(self, collection_id: str, filepath: str, filename: str, content_hash: str) -> str:
+    def insert_document(self, collection_id: str, filepath: str, filename: str, content_hash: str, owner_token: str = None) -> str:
         """
         Inserts document metadata.
         Expected to be called inside a transaction boundary.
         """
         with self.conn.cursor() as cur:
-            cur.execute("""
-                INSERT INTO documents (collection_id, filepath, filename, content_hash)
-                VALUES (%s, %s, %s, %s)
-                RETURNING id
-            """, (collection_id, filepath, filename, content_hash))
+            if owner_token:
+                cur.execute("""
+                    INSERT INTO documents (collection_id, filepath, filename, content_hash, processing_owner)
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING id
+                """, (collection_id, filepath, filename, content_hash, owner_token))
+            else:
+                cur.execute("""
+                    INSERT INTO documents (collection_id, filepath, filename, content_hash)
+                    VALUES (%s, %s, %s, %s)
+                    RETURNING id
+                """, (collection_id, filepath, filename, content_hash))
             return str(cur.fetchone()[0])
 
     def insert_chunks(self, chunks: list, strategy_name: str) -> None:

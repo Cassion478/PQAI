@@ -724,11 +724,12 @@ def upload_personal_document(collection_id: str, file: UploadFile = File(...), c
                     raise HTTPException(status_code=404, detail="Collection not found")
             
             repo = DocumentRepository(conn)
+            owner_token = str(uuid.uuid4())
             ingestion_service = DocumentIngestionService(conn)
             page_count, chunk_count, embedding_count = 0, 0, 0
             
             try:
-                ingest_result = ingestion_service.ingest_pdf(path, collection_id)
+                ingest_result = ingestion_service.ingest_pdf(path, collection_id, owner_token=owner_token)
                 document_id = ingest_result.document_id
                 if not ingest_result.success:
                     raise HTTPException(status_code=400, detail=ingest_result.error_message)

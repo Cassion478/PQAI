@@ -21,7 +21,7 @@ class DocumentIngestionService:
         self.chunker = chunker or DocumentChunker()
         self.repo = DocumentRepository(conn)
 
-    def ingest_pdf(self, filepath: str, collection_id: str) -> DocumentIngestionResult:
+    def ingest_pdf(self, filepath: str, collection_id: str, owner_token: str = None) -> DocumentIngestionResult:
         """
         Safely processes a PDF, chunks it, and persists metadata and chunks.
         Does NOT implement embedding, retrieval, or authorization yet.
@@ -52,7 +52,8 @@ class DocumentIngestionService:
                     collection_id=collection_id,
                     filepath=filepath,
                     filename=filename,
-                    content_hash=content_hash
+                    content_hash=content_hash,
+                    owner_token=owner_token
                 )
 
                 result.document_id = doc_id

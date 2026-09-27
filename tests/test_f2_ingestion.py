@@ -16,7 +16,10 @@ def f2_cleanup():
     # Run before tests
     yield
     # Run after tests
-    with get_db() as conn:
+    import os
+    import psycopg
+    pw = os.getenv("DB_PASSWORD", "")
+    with psycopg.connect(f"dbname=paperquery_db user=postgres password={pw} host=localhost port=5432") as conn:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM chunks WHERE document_id IN (SELECT id FROM documents WHERE collection_id IN (SELECT id FROM collections WHERE name LIKE 'F2 Test%'))")
             cur.execute("DELETE FROM documents WHERE collection_id IN (SELECT id FROM collections WHERE name LIKE 'F2 Test%')")
@@ -257,3 +260,68 @@ def test_f2_no_duplicate_embedding():
                 cur.execute("SELECT COUNT(*) FROM chunk_embeddings WHERE chunk_id IN (%s, %s)", (chunk1, chunk2))
                 count = cur.fetchone()[0]
                 assert count == 2, "Duplicate embeddings were inserted"
+
+def test_f2_owner_cannot_heartbeat_after_lost_ownership():
+    with TestClient(app) as client:
+        import uuid
+        import psycopg
+        import os
+        from ingestion.document_embedder import DocumentEmbeddingProcessor
+        
+        pw = os.getenv("DB_PASSWORD", "")
+        with psycopg.connect(f"dbname=paperquery_db user=postgres password={pw} host=localhost port=5432") as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test Heartbeat Theft"})
+            test_collection = resp.json()["id"]
+
+            old_owner = str(uuid.uuid4())
+            new_owner = str(uuid.uuid4())
+
+            with db_conn.cursor() as cur:
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'dummy', 'steal.pdf', 'hashS', 'PROCESSING', %s) RETURNING id", (test_collection, old_owner))
+                doc_id = cur.fetchone()[0]
+                cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy) VALUES (%s, 0, 'chunk 1', 'fixed') RETURNING id", (doc_id,))
+                
+                # Atomically claim it for new owner
+                cur.execute("UPDATE documents SET processing_owner = %s WHERE id = %s", (new_owner, doc_id))
+                db_conn.commit()
+
+            processor = DocumentEmbeddingProcessor(db_conn)
+            # old owner tries to embed
+            processed_count = processor.embed_document(doc_id, owner_token=old_owner)
+            
+            # Since owner doesn't match, heartbeat UPDATE RETURNING id should return 0 valid doc_ids, so 0 chunks processed
+            assert processed_count == 0, "Old owner was able to process document after losing ownership"
+
+def test_f2_owner_cannot_mark_ready_after_lost_ownership():
+    with TestClient(app) as client:
+        import uuid
+        import psycopg
+        import os
+        from ingestion.document_repository import DocumentRepository
+        
+        pw = os.getenv("DB_PASSWORD", "")
+        with psycopg.connect(f"dbname=paperquery_db user=postgres password={pw} host=localhost port=5432") as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F2 Test Ready Theft"})
+            test_collection = resp.json()["id"]
+
+            old_owner = str(uuid.uuid4())
+            new_owner = str(uuid.uuid4())
+
+            with db_conn.cursor() as cur:
+                cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'dummy', 'ready.pdf', 'hashR', 'PROCESSING', %s) RETURNING id", (test_collection, new_owner))
+                doc_id = cur.fetchone()[0]
+                db_conn.commit()
+                
+            repo = DocumentRepository(db_conn)
+            # old owner tries to mark READY
+            rows = repo.update_document_status(doc_id, "READY", owner_token=old_owner)
+            db_conn.commit()
+            
+            assert rows == 0, "Old owner was able to mark document READY"
+            
+            with db_conn.cursor() as cur:
+                cur.execute("SELECT status FROM documents WHERE id = %s", (doc_id,))
+                status = cur.fetchone()[0]
+                assert status == 'PROCESSING', "Document status was changed by old owner"

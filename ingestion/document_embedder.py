@@ -22,16 +22,16 @@ class DocumentEmbeddingProcessor:
         """Processes chunks specifically belonging to a collection."""
         return self._process_batches(collection_id=collection_id, batch_size=batch_size, max_batches=max_batches)
         
-    def embed_document(self, document_id: str, batch_size: int = 100, max_batches: int = 50) -> int:
+    def embed_document(self, document_id: str, batch_size: int = 100, max_batches: int = 50, owner_token: str = None) -> int:
         """Processes chunks specifically belonging to a single document."""
-        return self._process_batches(document_id=document_id, batch_size=batch_size, max_batches=max_batches)
+        return self._process_batches(document_id=document_id, batch_size=batch_size, max_batches=max_batches, owner_token=owner_token)
         
     def embed_pending(self, batch_size: int = 100, max_batches: int = 50) -> int:
         """Processes any pending personal document chunks."""
         return self._process_batches(batch_size=batch_size, max_batches=max_batches)
 
     def _process_batches(self, collection_id: Optional[str] = None, document_id: Optional[str] = None, 
-                         batch_size: int = 100, max_batches: int = 10) -> int:
+                         batch_size: int = 100, max_batches: int = 10, owner_token: Optional[str] = None) -> int:
         """
         Idempotent batch processing of unembedded chunks.
         Returns total number of chunks embedded.
@@ -54,12 +54,20 @@ class DocumentEmbeddingProcessor:
                 # Heartbeat active processing and filter out invalid documents
                 doc_ids = list(set(c[1] for c in chunks))
                 with self.conn.cursor() as cur:
-                    cur.execute("""
-                        UPDATE documents 
-                        SET processing_started_at = CURRENT_TIMESTAMP 
-                        WHERE id = ANY(%s) AND status = 'PROCESSING' 
-                        RETURNING id
-                    """, (doc_ids,))
+                    if owner_token:
+                        cur.execute("""
+                            UPDATE documents 
+                            SET processing_started_at = CURRENT_TIMESTAMP 
+                            WHERE id = ANY(%s) AND status = 'PROCESSING' AND processing_owner = %s
+                            RETURNING id
+                        """, (doc_ids, owner_token))
+                    else:
+                        cur.execute("""
+                            UPDATE documents 
+                            SET processing_started_at = CURRENT_TIMESTAMP 
+                            WHERE id = ANY(%s) AND status = 'PROCESSING' 
+                            RETURNING id
+                        """, (doc_ids,))
                     valid_doc_ids = set(row[0] for row in cur.fetchall())
                 
                 chunks = [c for c in chunks if str(c[1]) in [str(vid) for vid in valid_doc_ids]]

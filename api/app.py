@@ -586,6 +586,8 @@ def route_query(request: RouterRequest):
 from fastapi import UploadFile, File, Form
 from pydantic import ValidationError
 import os
+import shutil
+import psycopg.errors
 import tempfile
 import uuid
 
@@ -593,6 +595,8 @@ from api.schemas import (
     CollectionCreateRequest, CollectionResponse, DocumentResponse, PersonalAskRequest, PersonalAskResponse
 )
 from ingestion.document_ingestion import DocumentIngestionService
+from ingestion.document_repository import DocumentRepository
+from ingestion.document_parser import PDFParser
 from ingestion.document_embedder import DocumentEmbeddingProcessor
 from generation.personal_rag import PersonalRAGService, PersonalContextBuilder
 from generation.personal_validator import PersonalAnswerValidator
@@ -704,12 +708,12 @@ def upload_personal_document(collection_id: str, file: UploadFile = File(...), c
     if not pool:
         raise HTTPException(status_code=500, detail="Database pool not initialized")
         
-    # Temporary file storage
     tmp_dir = tempfile.mkdtemp()
     path = os.path.join(tmp_dir, file.filename)
     try:
-        with open(path, 'wb') as f:
-            f.write(file.file.read())
+        # F2.2 Streaming File Handling
+        with open(path, 'wb') as f_out:
+            shutil.copyfileobj(file.file, f_out)
             
         with pool.connection() as conn:
             # Enforce Isolation
@@ -719,23 +723,83 @@ def upload_personal_document(collection_id: str, file: UploadFile = File(...), c
                 if not cur.fetchone():
                     raise HTTPException(status_code=404, detail="Collection not found")
             
-            # Ingest
+            repo = DocumentRepository(conn)
+            owner_token = str(uuid.uuid4())
             ingestion_service = DocumentIngestionService(conn)
-            ingest_result = ingestion_service.ingest_pdf(path, collection_id)
+            page_count, chunk_count, embedding_count = 0, 0, 0
             
-            if not ingest_result.success:
-                status_code = 409 if "Duplicate" in str(ingest_result.error_message) else 400
-                raise HTTPException(status_code=status_code, detail=ingest_result.error_message)
+            try:
+                ingest_result = ingestion_service.ingest_pdf(path, collection_id, owner_token=owner_token)
+                document_id = ingest_result.document_id
+                if not ingest_result.success:
+                    raise HTTPException(status_code=400, detail=ingest_result.error_message)
+                page_count = ingest_result.page_count
+            except psycopg.errors.UniqueViolation:
+                conn.rollback()
+                parser = PDFParser()
+                content_hash, _ = parser.parse(path)
+                existing = repo.get_document_by_hash(collection_id, content_hash)
+                if not existing:
+                    raise HTTPException(status_code=500, detail="Document disappeared after UniqueViolation.")
                 
-            # Embed
+                status = existing["status"]
+                document_id = existing["id"]
+                
+                if status == "READY":
+                    raise HTTPException(status_code=409, detail="Document already exists and is fully processed.")
+                elif status == "PROCESSING":
+                    if repo.claim_stale_processing(document_id, stale_minutes=10, owner_token=owner_token):
+                        conn.commit()
+                        logger.info(f"Claimed stale document {document_id} for recovery with new owner.")
+                    else:
+                        raise HTTPException(status_code=409, detail="Document is currently being processed by another request.")
+                elif status == "FAILED":
+                    with conn.cursor() as cur:
+                        cur.execute("UPDATE documents SET status = 'PROCESSING', processing_owner = %s, processing_started_at = CURRENT_TIMESTAMP WHERE id = %s AND status = 'FAILED'", (owner_token, document_id))
+                        if cur.rowcount == 0:
+                            raise HTTPException(status_code=409, detail="Failed to recover document")
+                    conn.commit()
+                    logger.info(f"Recovering failed document {document_id} with new owner.")
+            except Exception as e:
+                raise
+
+            # F2.4 Embed
             embedder = DocumentEmbeddingProcessor(conn)
-            embedding_count = embedder.embed_document(ingest_result.document_id)
+            try:
+                # Count current embedded vs unembedded chunks before embedding
+                with conn.cursor() as cur:
+                    cur.execute("SELECT COUNT(*) FROM chunks WHERE document_id = %s", (document_id,))
+                    chunk_count = cur.fetchone()[0]
+                
+                embedding_count = embedder.embed_document(document_id)
+                
+                # F2.7 Ready Validation
+                unembedded = repo.get_unembedded_chunks(
+                    embedder.meta['embedding_model'], 
+                    embedder.meta['model_version'], 
+                    document_id=document_id, 
+                    limit=1
+                )
+                if unembedded:
+                    repo.update_document_status(document_id, "FAILED")
+                    conn.commit()
+                    raise HTTPException(status_code=500, detail="Failed to embed all chunks.")
+                else:
+                    repo.update_document_status(document_id, "READY")
+                    conn.commit()
+                
+            except Exception as e:
+                repo.update_document_status(document_id, "FAILED")
+                conn.commit()
+                logger.error(f"Embedding failed: {e}")
+                raise HTTPException(status_code=500, detail="Embedding process failed. Document marked as FAILED.")
             
             return DocumentResponse(
-                document_id=ingest_result.document_id,
-                filename=ingest_result.filename,
-                page_count=ingest_result.page_count,
-                chunk_count=embedding_count,
+                document_id=document_id,
+                filename=file.filename,
+                status="READY",
+                page_count=page_count,
+                chunk_count=chunk_count,
                 embedding_count=embedding_count
             )
     except HTTPException:
@@ -762,9 +826,9 @@ def list_personal_documents(collection_id: str, current_user: str = Depends(get_
                 if not cur.fetchone():
                     raise HTTPException(status_code=404, detail="Collection not found")
                     
-                cur.execute("SELECT id, filename, created_at FROM documents WHERE collection_id = %s", (collection_id,))
+                cur.execute("SELECT id, filename, created_at, status FROM documents WHERE collection_id = %s", (collection_id,))
                 rows = cur.fetchall()
-                return [{"document_id": str(r[0]), "filename": r[1], "created_at": r[2]} for r in rows]
+                return [{"document_id": str(r[0]), "filename": r[1], "created_at": r[2], "status": r[3]} for r in rows]
     except HTTPException:
         raise
     except Exception as e:

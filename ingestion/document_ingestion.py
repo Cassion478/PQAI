@@ -21,7 +21,7 @@ class DocumentIngestionService:
         self.chunker = chunker or DocumentChunker()
         self.repo = DocumentRepository(conn)
 
-    def ingest_pdf(self, filepath: str, collection_id: str) -> DocumentIngestionResult:
+    def ingest_pdf(self, filepath: str, collection_id: str, owner_token: str = None) -> DocumentIngestionResult:
         """
         Safely processes a PDF, chunks it, and persists metadata and chunks.
         Does NOT implement embedding, retrieval, or authorization yet.
@@ -45,15 +45,15 @@ class DocumentIngestionService:
             with self.conn.transaction():
                 # Enforce Duplicate Policy: Same content in same collection -> Duplicate
                 # Our schema has UNIQUE(collection_id, content_hash), so this avoids an IntegrityError.
-                if self.repo.is_duplicate(collection_id, content_hash):
-                    result.error_message = "Duplicate document in collection."
-                    return result
+                # We let the unique constraint handle concurrent duplicates.
+                # psycopg.errors.UniqueViolation will be caught below.
 
                 doc_id = self.repo.insert_document(
                     collection_id=collection_id,
                     filepath=filepath,
                     filename=filename,
-                    content_hash=content_hash
+                    content_hash=content_hash,
+                    owner_token=owner_token
                 )
 
                 result.document_id = doc_id
@@ -69,6 +69,9 @@ class DocumentIngestionService:
             # Safe domain errors
             logger.warning(f"Validation/Extraction failed for {filepath}: {e}")
             result.error_message = str(e)
+        except psycopg.errors.UniqueViolation:
+            # Re-raise to let the API layer handle the recovery logic
+            raise
         except Exception as e:
             # Unexpected errors
             logger.error(f"Unexpected ingestion failure for {filepath}: {e}")

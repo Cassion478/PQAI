@@ -61,7 +61,7 @@ class TestE1Schema(unittest.TestCase):
             collection_id = cur.fetchone()[0]
 
             cur.execute(
-                "INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'path/file.pdf', 'file.pdf', 'testhash') RETURNING id",
+                "INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'path/file.pdf', 'file.pdf', 'testhash', 'READY') RETURNING id",
                 (collection_id,)
             )
             document_id = cur.fetchone()[0]
@@ -101,7 +101,7 @@ class TestE1Schema(unittest.TestCase):
             with self.assertRaises(psycopg.Error):
                 with self.conn.transaction():
                     # Fake collection_id
-                    cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES ('00000000-0000-0000-0000-000000000000', 'path', 'name', 'hash')")
+                    cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES ('00000000-0000-0000-0000-000000000000', 'path', 'name', 'hash', 'READY')")
 
     def test_deletion_behavior(self):
         """Test appropriate deletion behavior works (ON DELETE CASCADE)."""
@@ -114,7 +114,7 @@ class TestE1Schema(unittest.TestCase):
             collection_id = cur.fetchone()[0]
 
             cur.execute(
-                "INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'path', 'file', 'hash') RETURNING id",
+                "INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'path', 'file', 'hash', 'READY') RETURNING id",
                 (collection_id,)
             )
             document_id = cur.fetchone()[0]

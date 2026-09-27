@@ -137,9 +137,10 @@ class CollectionResponse(BaseModel):
 class DocumentResponse(BaseModel):
     document_id: str
     filename: str
-    page_count: int
-    chunk_count: int
-    embedding_count: int
+    status: Optional[str] = "READY"
+    page_count: Optional[int] = None
+    chunk_count: Optional[int] = None
+    embedding_count: Optional[int] = None
 
 
 # --- Authentication ---

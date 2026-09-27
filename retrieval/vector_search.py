@@ -114,7 +114,8 @@ class VectorRepository:
             "ce.dimensions = %s",
             "c.paper_id IS NULL",
             "c.document_id IS NOT NULL",
-            "d.collection_id = %s"
+            "d.collection_id = %s",
+            "d.status = 'READY'"
         ]
         params = [query_str, model, version, dim, collection_id, query_str, top_k]
 

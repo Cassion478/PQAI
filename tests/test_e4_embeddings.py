@@ -40,7 +40,7 @@ class TestE4Embeddings(unittest.TestCase):
             self.col_a_id = cur.fetchone()[0]
             
             # Document A1
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'pathA1', 'A1.pdf', 'hashA1') RETURNING id", (self.col_a_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'pathA1', 'A1.pdf', 'hashA1', 'PROCESSING', 'e4_owner') RETURNING id", (self.col_a_id,))
             self.doc_a1_id = cur.fetchone()[0]
             
             # Collection B
@@ -48,7 +48,7 @@ class TestE4Embeddings(unittest.TestCase):
             self.col_b_id = cur.fetchone()[0]
             
             # Document B1
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'pathB1', 'B1.pdf', 'hashB1') RETURNING id", (self.col_b_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner) VALUES (%s, 'pathB1', 'B1.pdf', 'hashB1', 'PROCESSING', 'e4_owner') RETURNING id", (self.col_b_id,))
             self.doc_b1_id = cur.fetchone()[0]
             
             # Insert chunks manually for testing (Simulating E3 output)
@@ -78,7 +78,7 @@ class TestE4Embeddings(unittest.TestCase):
         # 3. Correct chunk association
         # 4. Correct model identity
         # 11. Multiple chunks processed
-        embedded_count = self.processor.embed_document(self.doc_a1_id)
+        embedded_count = self.processor.embed_document(self.doc_a1_id, owner_token='e4_owner')
         self.assertEqual(embedded_count, 2)
         
         with self.conn.cursor() as cur:
@@ -95,10 +95,10 @@ class TestE4Embeddings(unittest.TestCase):
 
     def test_idempotency(self):
         # 8. Re-running is idempotent
-        count1 = self.processor.embed_document(self.doc_a1_id)
+        count1 = self.processor.embed_document(self.doc_a1_id, owner_token='e4_owner')
         self.assertEqual(count1, 2)
         
-        count2 = self.processor.embed_document(self.doc_a1_id)
+        count2 = self.processor.embed_document(self.doc_a1_id, owner_token='e4_owner')
         self.assertEqual(count2, 0) # No un-embedded chunks remaining
 
     def test_collection_isolation(self):
@@ -131,7 +131,7 @@ class TestE4Embeddings(unittest.TestCase):
 
     def test_batch_processing(self):
         # 12. Batch processing works (process in small batches)
-        count = self.processor.embed_document(self.doc_a1_id, batch_size=1)
+        count = self.processor.embed_document(self.doc_a1_id, batch_size=1, owner_token='e4_owner')
         self.assertEqual(count, 2) # It processed both in 2 batches
 
     def test_database_insertion_failure(self):
@@ -150,7 +150,7 @@ class TestE4Embeddings(unittest.TestCase):
             broken_processor = DocumentEmbeddingProcessor(self.conn, MockErrorEmbeddingService())
             
             with self.assertRaises(ValueError):
-                broken_processor.embed_document(self.doc_a1_id)
+                broken_processor.embed_document(self.doc_a1_id, owner_token='e4_owner')
             
             # Verify no partial embeddings were inserted
             cur.execute("SELECT count(*) FROM chunk_embeddings WHERE chunk_id = %s", (self.chunk_a1_0_id,))

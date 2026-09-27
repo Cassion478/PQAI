@@ -36,7 +36,7 @@ class TestE5Retrieval(unittest.TestCase):
             cur.execute("INSERT INTO collections (user_id, name) VALUES (%s, 'ColA') RETURNING id", (cls.user_id,))
             cls.col_a_id = cur.fetchone()[0]
             
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'pathA1', 'quantum_notes_A.pdf', 'hashA1') RETURNING id", (cls.col_a_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'pathA1', 'quantum_notes_A.pdf', 'hashA1', 'READY') RETURNING id", (cls.col_a_id,))
             cls.doc_a1_id = cur.fetchone()[0]
             
             cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy, page_numbers) VALUES (%s, 0, 'This is a note about quantum computing in collection A.', 'test', ARRAY[1]) RETURNING id", (cls.doc_a1_id,))
@@ -54,11 +54,12 @@ class TestE5Retrieval(unittest.TestCase):
             cur.execute("INSERT INTO collections (user_id, name) VALUES (%s, 'ColB') RETURNING id", (cls.user_id,))
             cls.col_b_id = cur.fetchone()[0]
             
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'pathB1', 'quantum_notes_B.pdf', 'hashB1') RETURNING id", (cls.col_b_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'pathB1', 'quantum_notes_B.pdf', 'hashB1', 'READY') RETURNING id", (cls.col_b_id,))
             cls.doc_b1_id = cur.fetchone()[0]
             
             cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy, page_numbers) VALUES (%s, 0, 'This is a note about quantum computing in collection B.', 'test', ARRAY[1]) RETURNING id", (cls.doc_b1_id,))
             cls.chunk_b1_0_id = cur.fetchone()[0]
+            
             
             # Embed chunk B1_0
             vec_b = cls.embed_service.embed_text("This is a note about quantum computing in collection B.")
@@ -136,7 +137,7 @@ class TestE5Retrieval(unittest.TestCase):
         """Verify filtering by specific document ID works."""
         # Create a second document in Collection A
         with self.conn.cursor() as cur:
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'pathA2', 'A2.pdf', 'hashA2') RETURNING id", (self.col_a_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'pathA2', 'A2.pdf', 'hashA2', 'READY') RETURNING id", (self.col_a_id,))
             doc_a2_id = cur.fetchone()[0]
             
             cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy, page_numbers) VALUES (%s, 0, 'Another note about quantum computing.', 'test', ARRAY[1]) RETURNING id", (doc_a2_id,))
@@ -144,6 +145,7 @@ class TestE5Retrieval(unittest.TestCase):
             
             vec_a2 = self.embed_service.embed_text("Another note about quantum computing.")
             dim = self.embed_service.dimensions
+            cur.execute("UPDATE documents SET status = 'READY' WHERE id = %s", (doc_a2_id,))
             cur.execute(f"INSERT INTO chunk_embeddings (chunk_id, embedding_model, model_version, dimensions, embedding) VALUES (%s, %s, %s, {dim}, %s::vector({dim}))", 
                         (chunk_a2_id, self.embed_service.model_name, self.embed_service.model_version, str(vec_a2)))
 

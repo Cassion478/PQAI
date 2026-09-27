@@ -21,17 +21,76 @@ class DocumentRepository:
             cur.execute("SELECT 1 FROM documents WHERE collection_id = %s AND content_hash = %s", (collection_id, content_hash))
             return cur.fetchone() is not None
 
-    def insert_document(self, collection_id: str, filepath: str, filename: str, content_hash: str) -> str:
+    
+    def get_document_by_hash(self, collection_id: str, content_hash: str) -> Optional[dict]:
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, status, processing_started_at FROM documents WHERE collection_id = %s AND content_hash = %s",
+                (collection_id, content_hash)
+            )
+            row = cur.fetchone()
+            if row:
+                return {"id": str(row[0]), "status": row[1], "processing_started_at": row[2]}
+            return None
+
+    def update_document_status(self, document_id: str, status: str, owner_token: str = None) -> int:
+        with self.conn.cursor() as cur:
+            if owner_token:
+                if status == "PROCESSING":
+                    cur.execute("UPDATE documents SET status = %s, processing_started_at = CURRENT_TIMESTAMP WHERE id = %s AND processing_owner = %s", (status, document_id, owner_token))
+                else:
+                    cur.execute("UPDATE documents SET status = %s, processing_started_at = NULL, processing_owner = NULL WHERE id = %s AND processing_owner = %s", (status, document_id, owner_token))
+            else:
+                if status == "PROCESSING":
+                    cur.execute("UPDATE documents SET status = %s, processing_started_at = CURRENT_TIMESTAMP WHERE id = %s", (status, document_id))
+                else:
+                    cur.execute("UPDATE documents SET status = %s, processing_started_at = NULL, processing_owner = NULL WHERE id = %s", (status, document_id))
+            return cur.rowcount
+    def claim_stale_processing(self, document_id: str, stale_minutes: int = 10, owner_token: str = None) -> bool:
+        """Attempts to atomically claim a stale processing document. Returns True if claimed."""
+        with self.conn.cursor() as cur:
+            if owner_token:
+                cur.execute(f"""
+                    UPDATE documents 
+                    SET processing_started_at = CURRENT_TIMESTAMP,
+                        processing_owner = %s
+                    WHERE id = %s 
+                      AND status = 'PROCESSING' 
+                      AND processing_started_at < NOW() - INTERVAL '{stale_minutes} minutes'
+                    RETURNING id
+                """, (owner_token, document_id))
+            else:
+                cur.execute(f"""
+                    UPDATE documents 
+                    SET processing_started_at = CURRENT_TIMESTAMP
+                    WHERE id = %s 
+                      AND status = 'PROCESSING' 
+                      AND processing_started_at < NOW() - INTERVAL '{stale_minutes} minutes'
+                    RETURNING id
+                """, (document_id,))
+            return cur.fetchone() is not None
+
+
+    def insert_document(self, collection_id: str, filepath: str, filename: str, content_hash: str, owner_token: str = None) -> str:
         """
         Inserts document metadata.
         Expected to be called inside a transaction boundary.
+        When owner_token is provided: status=PROCESSING, processing_owner=owner_token.
+        When owner_token is absent: status=FAILED (CHECK constraint requires owner for PROCESSING).
         """
         with self.conn.cursor() as cur:
-            cur.execute("""
-                INSERT INTO documents (collection_id, filepath, filename, content_hash)
-                VALUES (%s, %s, %s, %s)
-                RETURNING id
-            """, (collection_id, filepath, filename, content_hash))
+            if owner_token:
+                cur.execute("""
+                    INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_owner)
+                    VALUES (%s, %s, %s, %s, 'PROCESSING', %s)
+                    RETURNING id
+                """, (collection_id, filepath, filename, content_hash, owner_token))
+            else:
+                cur.execute("""
+                    INSERT INTO documents (collection_id, filepath, filename, content_hash, status)
+                    VALUES (%s, %s, %s, %s, 'FAILED')
+                    RETURNING id
+                """, (collection_id, filepath, filename, content_hash))
             return str(cur.fetchone()[0])
 
     def insert_chunks(self, chunks: list, strategy_name: str) -> None:

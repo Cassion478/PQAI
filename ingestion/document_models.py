@@ -15,6 +15,7 @@ class DocumentIngestionResult:
     filename: str
     content_hash: Optional[str] = None
     document_id: Optional[str] = None
+    owner_token: Optional[str] = None
     page_count: int = 0
     pages: List[DocumentPage] = field(default_factory=list)
     error_message: Optional[str] = None

@@ -133,7 +133,7 @@ class TestE3Chunking(unittest.TestCase):
             user_id = cur.fetchone()[0]
             cur.execute("INSERT INTO collections (user_id, name) VALUES (%s, 'e3_col') RETURNING id", (user_id,))
             col_id = cur.fetchone()[0]
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'path', 'f.pdf', 'hash') RETURNING id", (col_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'path', 'f.pdf', 'hash', 'READY') RETURNING id", (col_id,))
             real_doc_id = cur.fetchone()[0]
 
             pages = [DocumentPage(page_number=1, text="Test db insert text.")]

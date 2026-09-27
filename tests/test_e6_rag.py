@@ -60,9 +60,10 @@ class TestE6PersonalRAG(unittest.TestCase):
 
             cur.execute("INSERT INTO collections (user_id, name) VALUES (%s, 'Collection B') RETURNING id", (cls.user_id,))
             cls.col_b_id = cur.fetchone()[0]
+            cur.execute("UPDATE documents SET status = 'READY'")
 
             # Collection A docs
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'pathA1', 'doc_A1.pdf', 'hashA1') RETURNING id", (cls.col_a_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'pathA1', 'doc_A1.pdf', 'hashA1', 'READY') RETURNING id", (cls.col_a_id,))
             cls.doc_a1_id = cur.fetchone()[0]
 
             cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy, page_numbers) VALUES (%s, 0, 'This is a note about quantum computing in collection A.', 'test', ARRAY[1, 2]) RETURNING id", (cls.doc_a1_id,))
@@ -75,7 +76,7 @@ class TestE6PersonalRAG(unittest.TestCase):
             cls.chunk_a1_oversize_id = cur.fetchone()[0]
 
             # Collection B docs
-            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash) VALUES (%s, 'pathB1', 'doc_B1.pdf', 'hashB1') RETURNING id", (cls.col_b_id,))
+            cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status) VALUES (%s, 'pathB1', 'doc_B1.pdf', 'hashB1', 'READY') RETURNING id", (cls.col_b_id,))
             cls.doc_b1_id = cur.fetchone()[0]
 
             cur.execute("INSERT INTO chunks (document_id, chunk_index, content, chunking_strategy, page_numbers) VALUES (%s, 0, 'This is a note about quantum computing in collection B.', 'test', ARRAY[5]) RETURNING id", (cls.doc_b1_id,))

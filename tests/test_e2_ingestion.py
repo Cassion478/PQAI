@@ -145,9 +145,9 @@ class TestE2Ingestion(unittest.TestCase):
         self.assertTrue(res1.success)
     
         # 14. duplicate within same collection rejected
-        res2 = self.service.ingest_pdf(filepath, self.collection_id)
-        self.assertFalse(res2.success)
-        self.assertIn("duplicate", res2.error_message.lower())
+        import psycopg
+        with self.assertRaises(psycopg.errors.UniqueViolation):
+            self.service.ingest_pdf(filepath, self.collection_id)
     
         # 15. same content in another collection allowed
         res3 = self.service.ingest_pdf(filepath, self.collection2_id)
@@ -160,11 +160,11 @@ class TestE2Ingestion(unittest.TestCase):
         os.replace(diff_path_valid, os.path.join(self.temp_dir.name, "dup_test.pdf"))
         # Using the same filename "dup_test.pdf" in a subfolder to bypass OS conflict
         sub_dir = os.path.join(self.temp_dir.name, "sub")
-        os.mkdir(sub_dir)
-        sub_path = self._create_pdf("dup_test.pdf", ["Different content"],)
-        os.rename(sub_path, os.path.join(sub_dir, "dup_test.pdf"))
-
-        res4 = self.service.ingest_pdf(os.path.join(sub_dir, "dup_test.pdf"), self.collection_id)
+        os.makedirs(sub_dir)
+        sub_path = os.path.join(sub_dir, "dup_test.pdf")
+        os.replace(os.path.join(self.temp_dir.name, "dup_test.pdf"), sub_path)
+        
+        res4 = self.service.ingest_pdf(sub_path, self.collection_id)
         self.assertTrue(res4.success)
 
     def test_17_missing_collection(self):

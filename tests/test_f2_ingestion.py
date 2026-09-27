@@ -9,6 +9,18 @@ import psycopg
 from api.app import app, services
 from api.auth import create_access_token, hash_password
 
+@pytest.fixture(scope="module", autouse=True)
+def f2_cleanup():
+    # Run before tests
+    yield
+    # Run after tests
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM chunks WHERE document_id IN (SELECT id FROM documents WHERE collection_id IN (SELECT id FROM collections WHERE name LIKE 'F2 Test%'))")
+            cur.execute("DELETE FROM documents WHERE collection_id IN (SELECT id FROM collections WHERE name LIKE 'F2 Test%')")
+            cur.execute("DELETE FROM collections WHERE name LIKE 'F2 Test%'")
+        conn.commit()
+
 def get_db():
     pool = services.get("pool")
     if pool:
@@ -51,7 +63,7 @@ def test_f2_upload_lifecycle():
             resp = client.post("/personal/collections", json={"name": "F2 Test Collection Lifecycle"})
             test_collection = resp.json()["id"]
             
-            with patch("api.app.DocumentEmbeddingProcessor.embed_document", return_value=1):
+            with patch("api.app.DocumentEmbeddingProcessor.embed_document", return_value=1), patch("ingestion.document_repository.DocumentRepository.insert_chunks"):
                 with patch("ingestion.document_repository.DocumentRepository.get_unembedded_chunks", return_value=[]):
                     response = client.post(
                         f"/personal/collections/{test_collection}/documents",
@@ -74,7 +86,7 @@ def test_f2_failed_recovery():
             resp = client.post("/personal/collections", json={"name": "F2 Test Collection Recovery"})
             test_collection = resp.json()["id"]
             
-            with patch("api.app.DocumentEmbeddingProcessor.embed_document", side_effect=Exception("Mock embedding failure")):
+            with patch("api.app.DocumentEmbeddingProcessor.embed_document", side_effect=Exception("Mock embedding failure")), patch("ingestion.document_repository.DocumentRepository.insert_chunks"):
                 response = client.post(
                     f"/personal/collections/{test_collection}/documents",
                     files={"file": ("test_f2_fail.pdf", MINIMAL_PDF, "application/pdf")}
@@ -88,7 +100,7 @@ def test_f2_failed_recovery():
                 assert status == "FAILED"
                 
             # Recover
-            with patch("api.app.DocumentEmbeddingProcessor.embed_document", return_value=1):
+            with patch("api.app.DocumentEmbeddingProcessor.embed_document", return_value=1), patch("ingestion.document_repository.DocumentRepository.insert_chunks"):
                 with patch("ingestion.document_repository.DocumentRepository.get_unembedded_chunks", return_value=[]):
                     response_recover = client.post(
                         f"/personal/collections/{test_collection}/documents",
@@ -109,7 +121,7 @@ def test_f2_stale_processing():
                 db_conn.commit()
                 
             with patch("ingestion.document_ingestion.DocumentIngestionService.ingest_pdf", side_effect=psycopg.errors.UniqueViolation):
-                with patch("api.app.DocumentEmbeddingProcessor.embed_document", return_value=1):
+                with patch("api.app.DocumentEmbeddingProcessor.embed_document", return_value=1), patch("ingestion.document_repository.DocumentRepository.insert_chunks"):
                     with patch("ingestion.document_repository.DocumentRepository.get_unembedded_chunks", return_value=[]):
                         with patch("api.app.PDFParser.parse", return_value=('stale_hash', [])):
                             response = client.post(

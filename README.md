@@ -583,10 +583,14 @@ Phase 18 introduced enterprise observability:
 - **Security Benchmark Constraint:** Discovered in Phase 19; the LLM reformulates raw malicious inputs before validation, creating a semantic transformation rather than a hard query rejection at the router.
 
 ### Personal Document Intelligence
-- Real authentication/authorization is not yet implemented; `default_api_user` is currently used by the API.
-- Uploads currently buffer file content in memory.
-- Ingestion and embedding are not one atomic transaction.
 - Personal retrieval currently uses vector retrieval rather than the scientific hybrid/RRF/reranking pipeline.
+- OCR is not implemented.
+- Personal NL-to-SQL is not implemented.
+- Asynchronous document processing is not implemented.
+
+### Recent Enhancements
+- **F1 Authentication & Authorization**: Secured via JWT, bcrypt passwords, and robust user isolation.
+- **F2 Ingestion Reliability**: Addressed memory bloat via streaming uploads. Handled concurrent duplicate upload race conditions. Implemented explicit document state machine (`PROCESSING`, `READY`, `FAILED`) to ensure that embedding failures or hard crashes allow safe recovery and don't permanently orphan documents or return 500s.
 - OCR is not implemented.
 - Personal NL-to-SQL is not implemented.
 - Asynchronous document processing is not implemented.

@@ -88,13 +88,19 @@ def render_personal_tab(client):
 
         st.subheader("📑 Documents in this collection")
         
-        # List Documents
+                # List Documents
         try:
             docs = client.list_personal_documents(st.session_state.active_collection_id)
             if docs:
                 st.caption(f"Available documents: {len(docs)}")
                 for d in docs:
-                    st.markdown(f"- 📄 `{d['filename']}`")
+                    status = d.get('status', 'READY')
+                    if status == 'READY':
+                        st.markdown(f"- 📄 `{d['filename']}` **[Ready]**")
+                    elif status == 'PROCESSING':
+                        st.markdown(f"- 📄 `{d['filename']}` **[Processing]**")
+                    elif status == 'FAILED':
+                        st.markdown(f"- 📄 `{d['filename']}` **[Failed - retry upload]**")
             else:
                 st.info("No documents in this collection.")
         except Exception as e:

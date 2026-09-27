@@ -21,6 +21,45 @@ class DocumentRepository:
             cur.execute("SELECT 1 FROM documents WHERE collection_id = %s AND content_hash = %s", (collection_id, content_hash))
             return cur.fetchone() is not None
 
+    
+    def get_document_by_hash(self, collection_id: str, content_hash: str) -> Optional[dict]:
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, status, processing_started_at FROM documents WHERE collection_id = %s AND content_hash = %s",
+                (collection_id, content_hash)
+            )
+            row = cur.fetchone()
+            if row:
+                return {"id": str(row[0]), "status": row[1], "processing_started_at": row[2]}
+            return None
+
+    def update_document_status(self, document_id: str, status: str) -> None:
+        with self.conn.cursor() as cur:
+            if status == "PROCESSING":
+                cur.execute(
+                    "UPDATE documents SET status = %s, processing_started_at = CURRENT_TIMESTAMP WHERE id = %s",
+                    (status, document_id)
+                )
+            else:
+                cur.execute(
+                    "UPDATE documents SET status = %s, processing_started_at = NULL WHERE id = %s",
+                    (status, document_id)
+                )
+            
+    def claim_stale_processing(self, document_id: str, stale_minutes: int = 10) -> bool:
+        """Attempts to atomically claim a stale processing document. Returns True if claimed."""
+        with self.conn.cursor() as cur:
+            cur.execute(f"""
+                UPDATE documents 
+                SET processing_started_at = CURRENT_TIMESTAMP
+                WHERE id = %s 
+                  AND status = 'PROCESSING' 
+                  AND processing_started_at < NOW() - INTERVAL '{stale_minutes} minutes'
+                RETURNING id
+            """, (document_id,))
+            return cur.fetchone() is not None
+
+
     def insert_document(self, collection_id: str, filepath: str, filename: str, content_hash: str) -> str:
         """
         Inserts document metadata.

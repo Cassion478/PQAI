@@ -6,7 +6,7 @@ from ui.components.personal import render_personal_tab
 
 class TestUIPersonalAPIClient(unittest.TestCase):
     def setUp(self):
-        self.client = PQAIClient(base_url="http://localhost:8000", timeout=5.0)
+        self.client = PQAIClient(base_url="http://localhost:8000", timeout=5.0, token="mock_token")
 
     @patch("httpx.Client.post")
     def test_create_personal_collection(self, mock_post):
@@ -70,6 +70,7 @@ class TestUIPersonalAPIClient(unittest.TestCase):
 class TestUIPersonalComponent(unittest.TestCase):
     def setUp(self):
         st.session_state.clear()
+        st.session_state.token = "mock_token"
         self.client = MagicMock()
         self.client.list_personal_collections.return_value = [{"id": "col-1", "name": "Col A"}]
         self.client.list_personal_documents.return_value = [{"filename": "doc.pdf", "created_at": "2026"}]

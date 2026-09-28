@@ -1,7 +1,13 @@
 import streamlit as st
 import time
 
+from ui.components.auth import render_auth
+
 def render_personal_tab(client):
+    if not st.session_state.get('token'):
+        render_auth(client)
+        return
+
     st.title("📁 Personal Documents")
     st.markdown("Upload your own PDFs and ask questions about them. These documents are kept entirely separate from the scientific global corpus.")
 

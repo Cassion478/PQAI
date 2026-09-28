@@ -8,13 +8,16 @@ def render_unified_tab(client: PQAIClient, session_id: str):
     )
 
     collections = []
-    try:
-        collections = client.list_personal_collections()
-    except APIClientError as e:
-        if "401" in str(e):
-            st.warning("Please login to use personal collections.")
-        else:
-            st.error("Failed to load collections.")
+    if st.session_state.get("token"):
+        try:
+            collections = client.list_personal_collections()
+        except APIClientError as e:
+            if getattr(e, 'status_code', None) == 401:
+                st.warning("Your session has expired. Please log in again to use personal collections.")
+            else:
+                st.error("Failed to load collections.")
+    else:
+        st.info("🔐 Log in via Personal Documents to include your own collections.")
 
     collection_opts = {"None (Scientific Only)": None}
     for c in collections:

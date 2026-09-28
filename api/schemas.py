@@ -156,3 +156,50 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user_id: str
+
+# =====================================================================
+# PHASE F4 - UNIFIED QUERY
+# =====================================================================
+
+class UnifiedRouteType(str, Enum):
+    SCIENTIFIC = "scientific"
+    PERSONAL = "personal"
+    MIXED = "mixed"
+
+class UnifiedRouterRequest(BaseModel):
+    query: str = Field(..., min_length=1, description="Unified natural language question")
+    collection_id: Optional[str] = Field(None, description="Optional personal collection ID to include")
+    top_k: int = Field(5, ge=1, le=20, description="Number of context chunks per domain")
+
+class UnifiedSourceDomain(str, Enum):
+    SCIENTIFIC = "scientific"
+    PERSONAL = "personal"
+
+class UnifiedSourceItem(BaseModel):
+    domain: UnifiedSourceDomain
+    # Shared
+    chunk_id: str
+    chunk_index: int
+    
+    # Scientific fields
+    paper_id: Optional[str] = None
+    arxiv_id: Optional[str] = None
+    title: Optional[str] = None
+    
+    # Personal fields
+    document_id: Optional[str] = None
+    collection_id: Optional[str] = None
+    filename: Optional[str] = None
+    page_numbers: Optional[List[int]] = None
+
+class UnifiedValidationResult(BaseModel):
+    status: ValidationStatus
+    details: Optional[str] = None
+
+class UnifiedQueryResponse(BaseModel):
+    query: str
+    route: UnifiedRouteType
+    answer: str
+    sources: List[UnifiedSourceItem]
+    validation: Optional[UnifiedValidationResult] = None
+    execution_time_ms: float

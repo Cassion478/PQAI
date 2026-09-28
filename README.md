@@ -586,14 +586,18 @@ Phase 18 introduced enterprise observability:
 - Personal retrieval currently uses vector retrieval rather than the scientific hybrid/RRF/reranking pipeline.
 - OCR is not implemented.
 - Personal NL-to-SQL is not implemented.
-- Asynchronous document processing is not implemented.
+- **F3 Asynchronous Ingestion & UI Status**: Refactored personal document upload to natively support FastAPI `BackgroundTasks`, decoupling heavy ONNX vector embedding from the HTTP request cycle and reducing web worker thread pool exhaustion. It explicitly inherits the F2 document reliability contract and gracefully manages asynchronous job temp-file cleanup and recovery through the existing database state machine.
+  - OCR is not implemented.
+  - Personal NL-to-SQL is not implemented.
 
 ### Recent Enhancements
 - **F1 Authentication & Authorization**: Secured via JWT, bcrypt passwords, and robust user isolation.
 - **F2 Ingestion Reliability**: Addressed memory bloat via streaming uploads. Handled concurrent duplicate upload race conditions. Implemented explicit document state machine (`PROCESSING`, `READY`, `FAILED`) to ensure that embedding failures or hard crashes allow safe recovery and don't permanently orphan documents or return 500s.
 - OCR is not implemented.
 - Personal NL-to-SQL is not implemented.
-- Asynchronous document processing is not implemented.
+- **F3 Asynchronous Ingestion & UI Status**: Refactored personal document upload to natively support FastAPI `BackgroundTasks`, decoupling heavy ONNX vector embedding from the HTTP request cycle and reducing web worker thread pool exhaustion. It explicitly inherits the F2 document reliability contract and gracefully manages asynchronous job temp-file cleanup and recovery through the existing database state machine.
+  - OCR is not implemented.
+  - Personal NL-to-SQL is not implemented.
 - E8 dynamic benchmark evaluation is limited by static/mock evaluation scaffolding.
 
 ---

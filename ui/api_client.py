@@ -196,7 +196,7 @@ class PQAIClient:
         try:
             with self._get_client() as client:
                 resp = client.post(url, json=payload)
-                if resp.status_code != 200:
+                if resp.status_code not in (200, 201, 202):
                     detail = f"HTTP {resp.status_code}"
                     try:
                         data = resp.json()
@@ -251,7 +251,7 @@ class PQAIClient:
             with self._get_client() as client:
                 files = {"file": (filename, file_bytes, "application/pdf")}
                 resp = client.post(url, files=files)
-                if resp.status_code != 200:
+                if resp.status_code not in (200, 201, 202):
                     detail = f"HTTP {resp.status_code}"
                     try:
                         data = resp.json()

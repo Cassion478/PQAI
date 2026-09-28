@@ -18,6 +18,12 @@ class SearchResultItem(BaseModel):
     paper_id: str
     content: str
     
+    # Paper Metadata
+    title: Optional[str] = None
+    arxiv_id: Optional[str] = None
+    authors: Optional[str] = None
+    category: Optional[str] = None
+    
     # Vector metadata
     distance: Optional[float] = None
     similarity: Optional[float] = None

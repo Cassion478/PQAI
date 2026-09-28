@@ -338,6 +338,16 @@ def search(request: SearchRequest):
                     ) for r in raw_results
                 ]
 
+            paper_ids = list({r.paper_id for r in results if r.paper_id})
+            if paper_ids:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT id, title, arxiv_id FROM papers WHERE id = ANY(%s)", (paper_ids,))
+                    metadata_map = {str(row[0]): {"title": row[1], "arxiv_id": row[2]} for row in cur.fetchall()}
+                    for r in results:
+                        if r.paper_id in metadata_map:
+                            r.title = metadata_map[r.paper_id]["title"]
+                            r.arxiv_id = metadata_map[r.paper_id]["arxiv_id"]
+
             return SearchResponse(
                 query=request.query,
                 mode=request.mode,

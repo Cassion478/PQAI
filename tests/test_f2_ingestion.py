@@ -70,12 +70,9 @@ def test_f2_upload_lifecycle():
             
             with patch("api.app.DocumentEmbeddingProcessor.embed_document", return_value=1), patch("ingestion.document_repository.DocumentRepository.insert_chunks"):
                 with patch("ingestion.document_repository.DocumentRepository.get_unembedded_chunks", return_value=[]):
-                    response = client.post(
-                        f"/personal/collections/{test_collection}/documents",
-                        files={"file": ("test_f2.pdf", MINIMAL_PDF, "application/pdf")}
-                    )
-                    assert response.status_code == 200
-                    assert response.json()["status"] == "READY"
+                    response = client.post(f"/personal/collections/{test_collection}/documents", files={"file": ("test_f2.pdf", MINIMAL_PDF, "application/pdf")})
+                    assert response.status_code == 202
+                    assert response.json()["status"] == "PROCESSING"
                     
                     response_dup = client.post(
                         f"/personal/collections/{test_collection}/documents",
@@ -96,8 +93,7 @@ def test_f2_failed_recovery():
                     f"/personal/collections/{test_collection}/documents",
                     files={"file": ("test_f2_fail.pdf", MINIMAL_PDF, "application/pdf")}
                 )
-                assert response.status_code == 500
-                assert "Embedding process failed" in response.json()["detail"]
+                assert response.status_code == 202
                 
             with db_conn.cursor() as cur:
                 cur.execute("SELECT status FROM documents WHERE collection_id = %s AND filename = 'test_f2_fail.pdf'", (test_collection,))
@@ -111,8 +107,8 @@ def test_f2_failed_recovery():
                         f"/personal/collections/{test_collection}/documents",
                         files={"file": ("test_f2_fail.pdf", MINIMAL_PDF, "application/pdf")}
                     )
-                    assert response_recover.status_code == 200
-                    assert response_recover.json()["status"] == "READY"
+                    assert response_recover.status_code == 202
+                    assert response_recover.json()["status"] == "PROCESSING"
 
 def test_f2_stale_processing():
     with TestClient(app) as client:
@@ -133,8 +129,8 @@ def test_f2_stale_processing():
                                 f"/personal/collections/{test_collection}/documents",
                                 files={"file": ("stale.pdf", b"dummy", "application/pdf")}
                             )
-                            assert response.status_code == 200
-                            assert response.json()["status"] == "READY"
+                            assert response.status_code == 202
+                            assert response.json()["status"] == "PROCESSING"
 
 def test_f2_active_processing():
     with TestClient(app) as client:
@@ -147,8 +143,7 @@ def test_f2_active_processing():
                 cur.execute("INSERT INTO documents (collection_id, filepath, filename, content_hash, status, processing_started_at, processing_owner) VALUES (%s, 'dummy', 'active.pdf', 'active_hash', 'PROCESSING', NOW(), 'dummy_owner')", (test_collection,))
                 db_conn.commit()
                 
-            with patch("ingestion.document_ingestion.DocumentIngestionService.ingest_pdf", side_effect=psycopg.errors.UniqueViolation):
-                with patch("api.app.PDFParser.parse", return_value=('active_hash', [])):
+            with patch("api.app.PDFParser.get_content_hash", return_value="active_hash"):
                     response = client.post(
                         f"/personal/collections/{test_collection}/documents",
                         files={"file": ("active.pdf", b"dummy", "application/pdf")}
@@ -443,5 +438,5 @@ def test_f2_failed_recovery_assigns_new_owner():
                 cur.execute("SELECT status, processing_owner FROM documents WHERE id = %s", (doc_id,))
                 status, owner = cur.fetchone()
                 assert status in ('PROCESSING', 'READY', 'FAILED')
-                assert resp.status_code == 200
+                assert resp.status_code == 202
 

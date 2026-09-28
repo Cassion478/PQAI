@@ -715,7 +715,7 @@ def upload_personal_document(
         raise HTTPException(status_code=500, detail="Database pool not initialized")
         
     tmp_dir = tempfile.mkdtemp()
-    path = os.path.join(tmp_dir, file.filename)
+    path = os.path.join(tmp_dir, f"{uuid.uuid4()}.pdf")
     try:
         # F2.2 Streaming File Handling
         with open(path, 'wb') as f_out:

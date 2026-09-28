@@ -440,3 +440,19 @@ def test_f2_failed_recovery_assigns_new_owner():
                 assert status in ('PROCESSING', 'READY', 'FAILED')
                 assert resp.status_code == 202
 
+
+
+def test_f3_temp_path_security():
+    with TestClient(app) as client:
+        with get_db() as db_conn:
+            client = get_auth_client(client, db_conn)
+            resp = client.post("/personal/collections", json={"name": "F3 Security"})
+            test_collection = resp.json()["id"]
+            
+            evil_filename = "../../../../../windows/system32/calc.pdf"
+            response = client.post(
+                f"/personal/collections/{test_collection}/documents",
+                files={"file": (evil_filename, MINIMAL_PDF, "application/pdf")}
+            )
+            assert response.status_code == 202
+            assert response.json()["status"] == "PROCESSING"

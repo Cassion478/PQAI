@@ -28,6 +28,19 @@ class PQAIClient:
             headers["Authorization"] = f"Bearer {self.token}"
         return httpx.Client(timeout=self.timeout, headers=headers)
         
+    def register(self, username, password):
+        url = f"{self.base_url}/auth/register"
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                res = client.post(url, json={"username": username, "password": password})
+                if res.status_code != 200:
+                    raise APIClientError(f"Registration failed: {res.text}", status_code=res.status_code)
+                return res.json()
+        except httpx.HTTPStatusError as e:
+            raise APIClientError(f"HTTP Error: {e}", status_code=e.response.status_code)
+        except Exception as e:
+            raise APIClientError(f"Connection Error: {e}")
+
     def login(self, username, password):
         url = f"{self.base_url}/auth/token"
         try:
@@ -42,6 +55,9 @@ class PQAIClient:
         except Exception as e:
             raise APIClientError(f"Connection Error: {e}")
 
+    def _require_auth(self):
+        if not self.token:
+            raise APIClientError("Authentication required for this operation", status_code=401)
 
     def get_health(self) -> Dict[str, Any]:
         """Check application liveness via GET /health."""
@@ -202,11 +218,13 @@ class PQAIClient:
 
     def create_personal_collection(self, name: str) -> dict:
         """Create a new personal document collection."""
+        self._require_auth()
         payload = {"name": name}
         return self._post("/personal/collections", payload)
 
     def list_personal_collections(self) -> list:
         """List personal document collections."""
+        self._require_auth()
         url = f"{self.base_url}/personal/collections"
         try:
             with self._get_client() as client:
@@ -227,6 +245,7 @@ class PQAIClient:
 
     def upload_personal_document(self, collection_id: str, file_bytes: bytes, filename: str) -> dict:
         """Upload a PDF document to a personal collection."""
+        self._require_auth()
         url = f"{self.base_url}/personal/collections/{collection_id}/documents"
         try:
             with self._get_client() as client:
@@ -248,6 +267,7 @@ class PQAIClient:
 
     def list_personal_documents(self, collection_id: str) -> list:
         """List documents in a personal collection."""
+        self._require_auth()
         url = f"{self.base_url}/personal/collections/{collection_id}/documents"
         try:
             with self._get_client() as client:
@@ -268,6 +288,7 @@ class PQAIClient:
 
     def ask_personal(self, collection_id: str, query: str, top_k: int = 5, document_id: str = None) -> dict:
         """Ask a question on a personal collection."""
+        self._require_auth()
         payload = {
             "query": query,
             "top_k": top_k
@@ -278,6 +299,8 @@ class PQAIClient:
 
     def unified_query(self, query: str, collection_id: str = None, top_k: int = 5) -> dict:
         """Executes a F4 unified cross-domain query."""
+        if collection_id:
+            self._require_auth()
         payload = {
             "query": query,
             "top_k": top_k

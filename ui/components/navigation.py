@@ -1,13 +1,13 @@
 import streamlit as st
 
 PAGES = {
-    "✨  Ask PQAI (Unified)": "unified",
-    "⌕  Research Search": "search",
-    "◉  Research Chat": "chat",
-    "✦  Ask PQAI (Scientific)": "ask",
-    "⌘  SQL Explorer": "sql",
-    "🎯 Route Explorer": "router",
-    "📁 Personal Documents": "personal"
+    "🔬 Scientific Search": "search",
+    "💬 Scientific Chat": "chat",
+    "🤖 Scientific RAG": "ask",
+    "📁 Personal Documents": "personal",
+    "✨ Ask PQAI (Unified)": "unified",
+    "🗃️ SQL Explorer": "sql",
+    "🗺️ Route Explorer": "router"
 }
 
 def render_navigation():
@@ -38,5 +38,14 @@ def render_navigation():
         list(PAGES.keys()),
         label_visibility="collapsed",
     )
+
+    if st.session_state.get("token"):
+        st.sidebar.divider()
+        if st.sidebar.button("Logout", use_container_width=True):
+            st.session_state.token = None
+            st.session_state.personal_collections = []
+            st.session_state.active_collection_id = None
+            st.session_state.personal_chat_history = {}
+            st.rerun()
 
     return PAGES[selected_label]

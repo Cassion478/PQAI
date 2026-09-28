@@ -9,8 +9,8 @@ from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from api.auth import create_access_token, verify_access_token, hash_password, verify_password, dummy_verify_password
 from api.schemas import UserRegisterRequest, UserLoginRequest, TokenResponse
-from fastapi import FastAPI, HTTPException, Depends, Request
-from fastapi.responses import StreamingResponse, PlainTextResponse
+from fastapi import FastAPI, HTTPException, Depends, Request, BackgroundTasks, status
+from fastapi.responses import StreamingResponse, PlainTextResponse, JSONResponse
 
 import psycopg
 from psycopg_pool import ConnectionPool
@@ -598,6 +598,7 @@ from ingestion.document_ingestion import DocumentIngestionService
 from ingestion.document_repository import DocumentRepository
 from ingestion.document_parser import PDFParser
 from ingestion.document_embedder import DocumentEmbeddingProcessor
+from ingestion.background_processing import process_document_background
 from generation.personal_rag import PersonalRAGService, PersonalContextBuilder
 from generation.personal_validator import PersonalAnswerValidator
 
@@ -699,8 +700,13 @@ def list_personal_collections(current_user: str = Depends(get_current_user)):
         logger.error(f"Error listing collections: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
 
-@app.post("/personal/collections/{collection_id}/documents", response_model=DocumentResponse)
-def upload_personal_document(collection_id: str, file: UploadFile = File(...), current_user: str = Depends(get_current_user)):
+@app.post("/personal/collections/{collection_id}/documents", response_model=DocumentResponse, status_code=status.HTTP_202_ACCEPTED)
+def upload_personal_document(
+    collection_id: str, 
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...), 
+    current_user: str = Depends(get_current_user)
+):
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are supported")
         
@@ -721,96 +727,100 @@ def upload_personal_document(collection_id: str, file: UploadFile = File(...), c
                 user_id = current_user
                 cur.execute("SELECT id FROM collections WHERE id = %s AND user_id = %s", (collection_id, user_id))
                 if not cur.fetchone():
+                    # Cleanup on auth failure
+                    os.remove(path)
+                    os.rmdir(tmp_dir)
                     raise HTTPException(status_code=404, detail="Collection not found")
             
             repo = DocumentRepository(conn)
             owner_token = str(uuid.uuid4())
-            ingestion_service = DocumentIngestionService(conn)
-            page_count, chunk_count, embedding_count = 0, 0, 0
             
+            # Synchronous Fast Hash
+            parser = PDFParser()
             try:
-                ingest_result = ingestion_service.ingest_pdf(path, collection_id, owner_token=owner_token)
-                document_id = ingest_result.document_id
-                if not ingest_result.success:
-                    raise HTTPException(status_code=400, detail=ingest_result.error_message)
-                page_count = ingest_result.page_count
+                content_hash = parser.get_content_hash(path)
+            except Exception as e:
+                os.remove(path)
+                os.rmdir(tmp_dir)
+                raise HTTPException(status_code=400, detail="Failed to read PDF file for hashing.")
+            
+            # Database Insertion & F2 State Recovery
+            try:
+                document_id = repo.insert_document(
+                    collection_id=collection_id,
+                    filepath=path,
+                    filename=file.filename,
+                    content_hash=content_hash,
+                    owner_token=owner_token
+                )
+                conn.commit()
             except psycopg.errors.UniqueViolation:
                 conn.rollback()
-                parser = PDFParser()
-                content_hash, _ = parser.parse(path)
                 existing = repo.get_document_by_hash(collection_id, content_hash)
                 if not existing:
+                    os.remove(path)
+                    os.rmdir(tmp_dir)
                     raise HTTPException(status_code=500, detail="Document disappeared after UniqueViolation.")
                 
                 status = existing["status"]
                 document_id = existing["id"]
                 
                 if status == "READY":
+                    os.remove(path)
+                    os.rmdir(tmp_dir)
                     raise HTTPException(status_code=409, detail="Document already exists and is fully processed.")
                 elif status == "PROCESSING":
                     if repo.claim_stale_processing(document_id, stale_minutes=10, owner_token=owner_token):
                         conn.commit()
                         logger.info(f"Claimed stale document {document_id} for recovery with new owner.")
                     else:
+                        os.remove(path)
+                        os.rmdir(tmp_dir)
                         raise HTTPException(status_code=409, detail="Document is currently being processed by another request.")
                 elif status == "FAILED":
                     with conn.cursor() as cur:
                         cur.execute("UPDATE documents SET status = 'PROCESSING', processing_owner = %s, processing_started_at = CURRENT_TIMESTAMP WHERE id = %s AND status = 'FAILED'", (owner_token, document_id))
                         if cur.rowcount == 0:
+                            os.remove(path)
+                            os.rmdir(tmp_dir)
                             raise HTTPException(status_code=409, detail="Failed to recover document")
                     conn.commit()
                     logger.info(f"Recovering failed document {document_id} with new owner.")
             except Exception as e:
+                os.remove(path)
+                os.rmdir(tmp_dir)
                 raise
-
-            # F2.4 Embed
-            embedder = DocumentEmbeddingProcessor(conn)
-            try:
-                # Count current embedded vs unembedded chunks before embedding
-                with conn.cursor() as cur:
-                    cur.execute("SELECT COUNT(*) FROM chunks WHERE document_id = %s", (document_id,))
-                    chunk_count = cur.fetchone()[0]
                 
-                embedding_count = embedder.embed_document(document_id)
-                
-                # F2.7 Ready Validation
-                unembedded = repo.get_unembedded_chunks(
-                    embedder.meta['embedding_model'], 
-                    embedder.meta['model_version'], 
-                    document_id=document_id, 
-                    limit=1
-                )
-                if unembedded:
-                    repo.update_document_status(document_id, "FAILED")
-                    conn.commit()
-                    raise HTTPException(status_code=500, detail="Failed to embed all chunks.")
-                else:
-                    repo.update_document_status(document_id, "READY")
-                    conn.commit()
-                
-            except Exception as e:
-                repo.update_document_status(document_id, "FAILED")
-                conn.commit()
-                logger.error(f"Embedding failed: {e}")
-                raise HTTPException(status_code=500, detail="Embedding process failed. Document marked as FAILED.")
-            
-            return DocumentResponse(
-                document_id=document_id,
-                filename=file.filename,
-                status="READY",
-                page_count=page_count,
-                chunk_count=chunk_count,
-                embedding_count=embedding_count
-            )
+        # Schedule F3 Background Task
+        background_tasks.add_task(
+            process_document_background,
+            document_id=str(document_id),
+            temp_path=path,
+            tmp_dir=tmp_dir,
+            owner_token=owner_token,
+            pool=pool
+        )
+        
+        # Return 202 Accepted immediately
+        return DocumentResponse(
+            document_id=str(document_id),
+            filename=file.filename,
+            status="PROCESSING",
+            page_count=0,
+            chunk_count=0,
+            embedding_count=0
+        )
+        
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error uploading document: {e}")
-        raise HTTPException(status_code=500, detail="Internal server error")
-    finally:
+        logger.error(f"Unexpected error in upload endpoint: {e}")
+        # Clean up if background task was not scheduled
         if os.path.exists(path):
             os.remove(path)
-        os.rmdir(tmp_dir)
+        if os.path.exists(tmp_dir):
+            os.rmdir(tmp_dir)
+        raise HTTPException(status_code=500, detail="Failed to initialize document processing.")
 
 @app.get("/personal/collections/{collection_id}/documents")
 def list_personal_documents(collection_id: str, current_user: str = Depends(get_current_user)):

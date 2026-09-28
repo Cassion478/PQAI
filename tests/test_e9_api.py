@@ -49,11 +49,11 @@ def test_personal_collection_crud():
             files={"file": ("test_doc.pdf", pdf_bytes, "application/pdf")},
             headers=headers
         )
-        assert resp4.status_code == 200
+        assert resp4.status_code == 202
         doc_data = resp4.json()
         assert "document_id" in doc_data
         assert doc_data["filename"] == "test_doc.pdf"
-        assert doc_data["chunk_count"] > 0
+        assert doc_data["chunk_count"] == 0
         
         # 5. List documents
         resp5 = client.get(f"/personal/collections/{col_id}/documents", headers=headers)

@@ -83,12 +83,13 @@ def render_personal_tab(client):
     with col_docs:
         if "upload_success" in st.session_state:
             res = st.session_state.upload_success
-            st.success(f"✅ **Document uploaded successfully**\n\n`{res['filename']}`\n\nPages: {res['page_count']} · Chunks: {res['chunk_count']} · Embeddings: {res.get('embedding_count', res['chunk_count'])}")
+            st.success(f"✅ **Upload accepted. Processing started.**\n\n`{res['filename']}`")
             del st.session_state.upload_success
 
         st.subheader("📑 Documents in this collection")
         
                 # List Documents
+        has_processing = False
         try:
             docs = client.list_personal_documents(st.session_state.active_collection_id)
             if docs:
@@ -98,13 +99,24 @@ def render_personal_tab(client):
                     if status == 'READY':
                         st.markdown(f"- 📄 `{d['filename']}` **[Ready]**")
                     elif status == 'PROCESSING':
-                        st.markdown(f"- 📄 `{d['filename']}` **[Processing]**")
+                        st.markdown(f"- ⏳ `{d['filename']}` **[Processing]**")
+                        has_processing = True
                     elif status == 'FAILED':
-                        st.markdown(f"- 📄 `{d['filename']}` **[Failed - retry upload]**")
+                        st.markdown(f"- ❌ `{d['filename']}` **[Failed - retry upload]**")
             else:
                 st.info("No documents in this collection.")
         except Exception as e:
             st.error(f"Error fetching documents: {e}")
+
+        if has_processing:
+            if st.button("Refresh Status", type="primary"):
+                st.rerun()
+            import time
+            time.sleep(3)
+            st.rerun()
+        else:
+            if st.button("Refresh Status"):
+                st.rerun()
 
         st.markdown("---")
         

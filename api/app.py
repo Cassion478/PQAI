@@ -715,7 +715,7 @@ def upload_personal_document(
         raise HTTPException(status_code=500, detail="Database pool not initialized")
         
     tmp_dir = tempfile.mkdtemp()
-    path = os.path.join(tmp_dir, file.filename)
+    path = os.path.join(tmp_dir, f"{uuid.uuid4()}.pdf")
     try:
         # F2.2 Streaming File Handling
         with open(path, 'wb') as f_out:
@@ -920,3 +920,83 @@ def ask_personal_question(collection_id: str, body: AskBody, current_user: str =
                     conn.commit()
                     logger.info("Bootstrapped default_api_user password.")
     
+
+from api.schemas import UnifiedRouterRequest, UnifiedQueryResponse
+from generation.unified_router import UnifiedQueryRouter
+from generation.unified_rag import UnifiedRAGService
+
+@app.post("/query/unified", response_model=UnifiedQueryResponse)
+def unified_query(request: UnifiedRouterRequest, current_user: str = Depends(get_current_user)):
+    pool = services.get("pool")
+    if not pool:
+        raise HTTPException(status_code=500, detail="Database pool not initialized")
+        
+    span = new_span()
+    try:
+        with pool.connection() as conn:
+            # 1. Collection auth check if a collection_id is provided
+            if request.collection_id:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT id FROM collections WHERE id = %s AND user_id = %s", (request.collection_id, current_user))
+                    if not cur.fetchone():
+                        raise HTTPException(status_code=404, detail="Collection not found")
+                        
+            # 2. Setup Services
+            llm_service = services["llm_service"]
+            unified_router = UnifiedQueryRouter(llm_service)
+            
+            # Setup scientific RAG Service
+            vector_repo = VectorRepository(conn=conn)
+            vector_service = VectorSearchService(embedding_service=services["embedding"], repository=vector_repo)
+            keyword_repo = KeywordRepository(conn=conn)
+            keyword_service = KeywordSearchService(repository=keyword_repo)
+            
+            sibling_hybrid_service = SiblingExpansionHybridSearchService(
+                rrf_k=get_config().rrf_k,
+                conn=conn,
+                vector_service=vector_service,
+                keyword_service=keyword_service,
+            )
+            context_builder = ContextBuilder(conn=conn)
+            
+            from generation.rag_service import RAGService
+            sci_rag = RAGService(
+                sibling_hybrid_service=sibling_hybrid_service,
+                reranker=services["reranker"],
+                context_builder=context_builder,
+                llm_service=llm_service,
+                memory=services["memory"],
+                query_rewriter=services["query_rewriter"],
+                retrieval_cache=services["retrieval_cache"]
+            )
+            
+            # Setup personal RAG Service
+            from generation.personal_rag import PersonalRAGService, PersonalContextBuilder
+            pers_context_builder = PersonalContextBuilder()
+            pers_rag = PersonalRAGService(
+                vector_search_service=vector_service,
+                context_builder=pers_context_builder,
+                llm_service=llm_service
+            )
+            
+            # Setup Unified RAG Service
+            unified_rag = UnifiedRAGService(
+                router=unified_router,
+                scientific_rag=sci_rag,
+                personal_rag=pers_rag,
+                llm_service=llm_service
+            )
+            
+            response = unified_rag.execute(request)
+            
+            span.end()
+            span.emit()
+            return response
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in unified query: {e}")
+        span.end()
+        span.emit()
+        raise HTTPException(status_code=500, detail="Internal server error")

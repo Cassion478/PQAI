@@ -15,6 +15,7 @@ from ui.components.ask import render_ask_tab
 from ui.components.chat import render_chat_tab
 from ui.components.sql import render_sql_tab
 from ui.components.personal import render_personal_tab
+from ui.components.unified import render_unified_tab
 
 def main():
     st.set_page_config(
@@ -62,6 +63,8 @@ def main():
         render_router_tab(client, session_id=session_id)
     elif page == "personal":
         render_personal_tab(client)
+    elif page == "unified":
+        render_unified_tab(client, session_id=session_id)
 
 if __name__ == "__main__":
     main()

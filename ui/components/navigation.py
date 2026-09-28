@@ -1,11 +1,12 @@
 import streamlit as st
 
 PAGES = {
+    "✨  Ask PQAI (Unified)": "unified",
     "⌕  Research Search": "search",
     "◉  Research Chat": "chat",
-    "✦  Ask PQAI": "ask",
+    "✦  Ask PQAI (Scientific)": "ask",
     "⌘  SQL Explorer": "sql",
-    "🎯 Unified Router": "router",
+    "🎯 Route Explorer": "router",
     "📁 Personal Documents": "personal"
 }
 

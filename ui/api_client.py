@@ -275,3 +275,13 @@ class PQAIClient:
         if document_id:
             payload["document_id"] = document_id
         return self._post(f"/personal/collections/{collection_id}/ask", payload)
+
+    def unified_query(self, query: str, collection_id: str = None, top_k: int = 5) -> dict:
+        """Executes a F4 unified cross-domain query."""
+        payload = {
+            "query": query,
+            "top_k": top_k
+        }
+        if collection_id:
+            payload["collection_id"] = collection_id
+        return self._post("/query/unified", payload)

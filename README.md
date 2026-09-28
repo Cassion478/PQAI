@@ -1,5 +1,13 @@
 # PQAI — Research Intelligence / Scientific Research Assistant with Personal Document Intelligence
 
+> **Project Status:** PQAI 2.0 Feature Development Complete
+>
+> Phase 0–19 ✅ | E1–E10 ✅ | F1–F4 ✅
+>
+> Local Regression: 432 passed, 1 skipped
+>
+> Production Deployment: Next Stage
+
 ## 1. What is PQAI?
 PQAI is NOT simply a chatbot. It is a measurable, reproducible, and explainable research intelligence architecture.
 
@@ -104,11 +112,15 @@ flowchart TD
     ACCEPT[HTTP 202 Accepted]
     PROC[PROCESSING]
 
-    VAL[PDF Validation]
-    EXTR[Text Extraction]
-    CHUNK[Page-aware Chunking]
-    EMB[Embedding Generation]
-    IDX[Database Indexing]
+    subgraph ProcessingSteps [Async Background Worker]
+        VAL[PDF Validation]
+        EXTR[Text Extraction]
+        CHUNK[Page-aware Chunking]
+        EMB[Embedding Generation]
+        IDX[Database Indexing]
+
+        VAL --> EXTR --> CHUNK --> EMB --> IDX
+    end
 
     READY[READY]
     FAIL[FAILED]
@@ -121,15 +133,14 @@ flowchart TD
 
     UPLOAD --> ACCEPT
     ACCEPT --> PROC
-    PROC --> VAL
-    VAL --> EXTR
-    EXTR --> CHUNK
-    CHUNK --> EMB
-    EMB --> IDX
-    IDX --> READY
-    IDX --> FAIL
+    PROC --> ProcessingSteps
+
+    ProcessingSteps -->|success| READY
+    ProcessingSteps -->|failure| FAIL
+
     FAIL --> REC
-    REC --> READY
+    REC --> PROC
+
     READY --> RET
     RET --> RAG
     RAG --> VALID
@@ -252,7 +263,11 @@ For structured metadata questions (e.g. "How many physics papers are there?"), t
 - **Authorization:** "What are you allowed to access?" (Every personal API endpoint checks `user_id` against the JWT).
 
 ## 20. Ingestion Reliability
-PDF processing is prone to failure. F2 and F3 decoupled it into asynchronous `BackgroundTasks` governed by a strict state machine (`PROCESSING`, `READY`, `FAILED`), equipped with an `owner_token` and duplicate upload detection (409).
+PDF processing is prone to failure.
+
+**F2** introduced reliable ingestion state management through `PROCESSING`, `READY`, and `FAILED` states, an `owner_token`, duplicate detection, stale-process recovery, streaming uploads, and completeness verification.
+
+**F3** then decoupled ingestion from the HTTP request cycle using FastAPI `BackgroundTasks`, returning `202 Accepted` while the UI polls for processing completion.
 
 ## 21. Validation
 Personal RAG answers undergo an explicit Validation step (`SUPPORTED`, `UNSUPPORTED`, `INSUFFICIENT_EVIDENCE`). It checks whether the answer is grounded in the text. It does **NOT** prove universal truth or guarantee zero hallucinations.

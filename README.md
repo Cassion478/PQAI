@@ -1,650 +1,462 @@
-# PaperQuery AI (PQAI)
+# PQAI — Research Intelligence / Scientific Research Assistant with Personal Document Intelligence
 
-PaperQuery AI (PQAI) is a production-grade, measurable AI research assistant. PQAI now supports two related workflows:
+> **Project Status:** PQAI 2.0 Feature Development Complete
+>
+> Phase 0–19 ✅ | E1–E10 ✅ | F1–F4 ✅
+>
+> Local Regression: 432 passed, 1 skipped
+>
+> Production Deployment: Next Stage
 
-1. **Scientific research** over a built-in curated corpus of Physics and Computer Science papers.
-2. **User-uploaded personal document collections** for isolated, private querying.
+## 1. What is PQAI?
+PQAI is NOT simply a chatbot. It is a measurable, reproducible, and explainable research intelligence architecture.
 
-Unlike a simple chatbot that relies solely on its pre-trained memory (which often leads to hallucinations), PQAI is built on a **Retrieval-Augmented Generation (RAG)** architecture. It actively retrieves facts from a local database, using that exact evidence to answer your questions. They share infrastructure where appropriate while maintaining strict personal/scientific data boundaries.
+It originally started as a system for retrieving and conversing with scientific papers using advanced semantic search. It has now evolved to additionally support Personal Document Intelligence—allowing users to securely upload, process, and query their own private PDF documents alongside the scientific corpus.
 
-PQAI integrates multiple advanced techniques:
-- **Information Retrieval:** Finding relevant evidence from indexed chunks of scientific abstracts.
-- **Semantic & Keyword Search:** Finding concepts by meaning (vectors) and exact lexical matches (keywords).
-- **Hybrid Retrieval & Reranking:** Combining search methods and scoring them for high precision.
-- **Query Routing:** Automatically deciding if you are asking a content question, a metadata question, or an unsupported question.
-- **NL-to-SQL & SQL Security:** Translating natural language metadata questions into safe database queries using structured validation.
-- **FastAPI & Streamlit:** Providing a robust backend API and an interactive frontend UI.
-- **Evaluation & Observability:** Rigorously measuring the accuracy, latency, and correctness of the entire pipeline.
+## 2. Why PQAI Exists
+PQAI exists to demonstrate how to build an end-to-end, multi-domain AI application that relies on factual, grounded evidence rather than pure LLM generation. It serves as an architectural blueprint for hybrid retrieval, Retrieval-Augmented Generation (RAG), Natural Language to SQL (NL-to-SQL), and secure multi-user data isolation.
 
----
+## 3. Quick Start ⭐
+Run the following commands in two separate Windows PowerShell terminals to launch the local development application.
 
-## 🗺️ How can I discover the corpus?
-
-If you don't know what is inside PQAI, you can naturally discover the corpus by starting with structural questions and moving towards deep content questions. A user can discover what is available without already knowing paper titles.
-
-**Practical Workflow:**
-```text
-    I don't know what is inside PQAI
-              ↓
-    Ask metadata/discovery questions
-              ↓
-    Discover categories/authors/papers
-              ↓
-    Ask topic/content questions
-              ↓
-    RAG retrieves relevant evidence
-              ↓
-    Answer + Sources
+**Terminal 1 (Backend API):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+$env:JWT_SECRET_KEY="your-secure-local-secret"
+python -m uvicorn api.app:app --host 127.0.0.1 --port 8000
 ```
 
-**Step-by-step example:**
-1. *"How many papers are in the database?"* (PQAI tells you 195).
-2. *"What research categories are represented?"* (PQAI lists cs.AI, quant-ph, etc.).
-3. *"Which papers are related to knowledge graphs?"* (PQAI searches the text and lists titles).
-4. *"What do these papers say about knowledge graph construction?"* (PQAI reads the relevant abstracts and generates a synthesized answer).
-
-**Current Corpus Facts:**
-The corpus is finite and curated. PQAI can only answer from information represented in its database:
-- 195 production papers
-- 867 authors
-- 38 categories
-- 351 chunks
-
-*(Earlier development/testing referenced 197 papers before synthetic test-fixture cleanup).*
-
----
-
-## 🔍 How can I use PQAI if I don't know the papers?
-
-**You do NOT need to know the titles of the papers in the database to ask a question.**
-
-The system is designed so you can ask natural language questions about topics, concepts, methods, and relationships. PQAI will automatically search its indexed corpus to find the relevant papers for you.
-
-You can ask questions based on:
-- **Concepts:** *"What is quantum error correction?"*
-- **Methods:** *"How is masked language modeling used?"*
-- **Paper content:** *"What does the Attention is All You Need paper propose?"*
-
-**⚠️ Important Boundary:** PQAI can only answer from the **currently indexed corpus**. If a paper or topic is not represented in that corpus, the system cannot retrieve evidence for it and will not invent an answer.
-
----
-
-## 🗣️ How to Ask PQAI Questions
-
-The system intelligently routes your question to the correct engine.
-
-### Example: One RAG Question from Start to Finish
-
-**Question:** *"What methods are used for knowledge graph construction?"*
-
-**Conceptual Pipeline:**
-```text
-    USER
-      ↓
-    STREAMLIT
-      ↓
-    FASTAPI /ask
-      ↓
-    QUERY ROUTER
-      ↓
-    RAG
-      ↓
-    VECTOR RETRIEVAL + KEYWORD RETRIEVAL
-      ↓
-    RRF
-      ↓
-    RERANKER
-      ↓
-    TOP-K (K = 10)
-      ↓
-    CONTEXT BUILDER
-      ↓
-    LLM
-      ↓
-    ANSWER + SOURCES
+**Terminal 2 (Frontend UI):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m streamlit run ui/app.py
 ```
 
-**Stage-by-Stage Explanation:**
-- **User:** Asks a natural-language scientific question.
-- **Streamlit:** Provides the user-facing interface.
-- **FastAPI:** Receives the request through the backend API.
-- **Router:** Determines that this is a content/research question requiring RAG.
-- **Vector retrieval:** Finds conceptually similar chunks.
-- **Keyword retrieval:** Finds chunks containing important exact terms.
-- **RRF:** Combines the rankings.
-- **Reranker:** Improves the ordering of the retrieved candidates.
-- **Top-K:** Keeps the highest-ranked evidence candidates. PQAI currently uses Top-K = 10 in its retrieval configuration (this is a configurable engineering choice and is not universally optimal).
-- **Context Builder:** Constructs the evidence context supplied to the LLM.
-- **LLM:** Generates an answer using the retrieved evidence. (We do not claim the LLM has access to the entire database, nor does RAG mathematically eliminate hallucinations).
-- **Sources:** Shows where the supporting evidence came from.
+Then open your browser to: [http://localhost:8501](http://localhost:8501)
 
-### Example: One SQL Question from Start to Finish
+## 4. Core Capabilities
+1. **Scientific Research** over a built-in scientific corpus.
+2. **Personal Document Intelligence** over user-uploaded PDFs.
+3. **Authentication and Per-User Authorization**.
+4. **Reliable and Asynchronous Personal Document Ingestion**.
+5. **Unified Querying** across scientific and personal knowledge.
+6. **NL-to-SQL** for structured scientific metadata.
+7. **Evaluation, Validation, Observability, and Security Controls**.
 
-**Question:** *"How many papers are in the database?"*
+## 5. High-Level Architecture
+The following diagram demonstrates the core request lifecycle:
 
-**Conceptual Pipeline:**
-```text
-    USER
-      ↓
-    STREAMLIT
-      ↓
-    FASTAPI
-      ↓
-    QUERY ROUTER
-      ↓
-    SQL
-      ↓
-    NL-to-SQL
-      ↓
-    GENERATED SQL
-      ↓
-    SQL SECURITY VALIDATOR
-      ↓
-    PostgreSQL
-      ↓
-    RESULT
+```mermaid
+flowchart TD
+    USER[USER]
+    UI[Streamlit UI]
+    API[FastAPI / API]
+
+    USER --> UI
+    UI --> API
+
+    API --> SCI[Scientific Pipeline]
+    API --> PERS[Personal Pipeline]
+    API --> UNI[Unified Router]
+
+    UNI -->|SCIENTIFIC| SCI
+    UNI -->|PERSONAL| PERS
+    UNI -->|MIXED| MIX[Scientific + Personal]
+    MIX --> SCI
+    MIX --> PERS
+
+    SCI --> S_RET[Hybrid/RRF/Rerank Retrieval]
+    S_RET --> S_RAG[Scientific RAG]
+
+    PERS --> P_RET[Collection-Scoped Vector Retrieval]
+    P_RET --> P_RAG[Personal RAG]
+    P_RAG --> P_VAL[Validation]
+
+    S_RAG --> DB[(PostgreSQL + pgvector)]
+    P_VAL --> DB
+
+    DB --> EV[Retrieved Evidence]
+    EV --> LLM[LLM Context Generation]
+    LLM --> VAL[Final Validation]
+    VAL --> ANS[Final Answer + Domain Sources]
 ```
 
-**Stage-by-Stage Explanation:**
-- **RAG** is designed for questions about indexed paper content (e.g., *"What methods are discussed for knowledge graphs?"*).
-- **SQL** is designed for structured metadata/database questions (e.g., *"How many papers are in the database?"*).
-- When a structural question is asked, the Router delegates it to the NL-to-SQL engine. An LLM writes the SQL query, which is strictly validated by the Security Validator, executed safely against PostgreSQL, and the numeric result is returned to the user.
+## 6. Three Knowledge Modes
 
-### Unsupported Questions
-**Example:** *"Tell me a joke."*
-**Flow:** Router → Unsupported
-The router rejects out-of-domain queries. It will not pretend that the research corpus can answer entertainment, sports, or cooking questions.
+| Feature | Scientific | Personal | Unified |
+| --- | --- | --- | --- |
+| **Data** | Public scientific corpus | User PDFs | Both |
+| **Authentication** | Not required for public corpus | Required | Required for personal data |
+| **Vector search** | ✅ | ✅ | ✅ |
+| **Keyword search** | ✅ | ❌ | Scientific side |
+| **RRF** | ✅ | ❌ | Scientific side |
+| **Cross-encoder** | ✅ | ❌ | Scientific side |
+| **Collection isolation** | N/A | ✅ | ✅ |
+| **RAG** | ✅ | ✅ | ✅ |
+| **Validation** | Scientific RAG | Personal validation | Unified validation |
+| **SQL** | ✅ | ❌ | Scientific metadata |
+| **Sources** | Scientific papers | PDF/page sources | Both |
 
----
+## 7. Scientific Pipeline
+The scientific pipeline focuses on maximum recall and precision across a broad corpus.
+It ingests metadata and abstract chunks. Queries are processed through Vector and Keyword searches, merged via RRF, reranked to improve retrieval precision, and passed to an LLM to generate a grounded answer with explicit citations to the original paper and chunk.
 
+## 8. Personal Pipeline
+The personal pipeline focuses on secure, private document ingestion.
+Users upload PDFs which are asynchronously processed. Queries are strictly collection-scoped retrieval through the document's collection (`WHERE d.collection_id = %s`), with optional document-level filtering. The LLM's answer is additionally passed through an explicit Validation step to flag unsupported claims.
 
-## 📄 Personal Document Intelligence
+### Personal PDF Lifecycle
+```mermaid
+flowchart TD
+    UPLOAD[PDF Upload]
+    ACCEPT[HTTP 202 Accepted]
+    PROC[PROCESSING]
 
-BEFORE E1–E10:
-PQAI primarily operated over a predefined scientific corpus. The user could ask questions about that corpus, but the system did not provide a structured way to bring their own documents into PQAI, organize them into collections, retrieve evidence from them, and receive validated answers.
+    subgraph ProcessingSteps [Async Background Worker]
+        VAL[PDF Validation]
+        EXTR[Text Extraction]
+        CHUNK[Page-aware Chunking]
+        EMB[Embedding Generation]
+        IDX[Database Indexing]
 
-The Personal Document Extension was created to extend the existing research infrastructure so PQAI could also operate over user-provided document collections.
+        VAL --> EXTR --> CHUNK --> EMB --> IDX
+    end
 
-The purpose was NOT simply to "add a PDF chatbot." The purpose was to build a second knowledge source that could reuse PQAI's existing database infrastructure, embeddings, vector retrieval, RAG abstractions, validation concepts, FastAPI architecture, evaluation/testing practices, and Streamlit UI, while maintaining clear boundaries between scientific and personal data.
+    READY[READY]
+    FAIL[FAILED]
+    REC[Retry / Recovery]
 
-### What E1–E10 Adds to PQAI
+    RET[Collection-scoped Retrieval]
+    RAG[Personal RAG]
+    VALID[Validation]
+    ANS[Answer + Sources]
 
-The extension enables the following conceptual flow:
+    UPLOAD --> ACCEPT
+    ACCEPT --> PROC
+    PROC --> ProcessingSteps
 
-```text
-User
- ↓
-Collection
- ↓
-PDF
- ↓
-Page-aware extraction
- ↓
-Chunks
- ↓
-Embeddings
- ↓
-Collection-scoped retrieval
- ↓
-RAG
- ↓
-Answer validation
- ↓
-Sources/pages
- ↓
-API/UI
+    ProcessingSteps -->|success| READY
+    ProcessingSteps -->|failure| FAIL
+
+    FAIL --> REC
+    REC --> PROC
+
+    READY --> RET
+    RET --> RAG
+    RAG --> VALID
+    VALID --> ANS
 ```
 
-Architecturally, this extension gives PQAI:
-1. User-defined knowledge sources
-2. Collection-level organization
-3. Document identity and deduplication
-4. Page-aware evidence
-5. Scoped semantic retrieval
-6. Evidence-grounded personal RAG
-7. Answer validation
-8. API access
-9. User-facing UI
-10. Isolation between scientific and personal data
+## 9. Unified Pipeline
+F4 introduced the Unified Query Router to bridge the gap between scientific and personal knowledge. When a user asks a question via the Unified UI, an LLM router strictly categorizes the intent into `SCIENTIFIC`, `PERSONAL`, or `MIXED`. The system then dynamically fetches evidence from the relevant domains, merges it into a single context, and generates a unified answer with domain-separated source citations.
 
-*(Note: This is not production multi-tenancy yet, because real authentication and authorization are not currently implemented).*
+## 10. UI Pages
+| UI Page | Purpose | Main Backend |
+|---------|---------|--------------|
+| **Scientific Search** | Find relevant papers/chunks | Vector/Keyword/Hybrid Retrieval |
+| **Scientific Chat** | Conversational scientific research | Scientific retrieval + conversational context |
+| **Scientific RAG** | Evidence-grounded scientific answers | Scientific RAG |
+| **Personal Documents** | Upload/manage/query personal PDFs | Personal API + ingestion + personal RAG |
+| **Ask PQAI (Unified)** | Cross-domain querying | F4 Unified Router/RAG |
+| **SQL Explorer** | Natural-language structured metadata queries | NL-to-SQL + SQL security |
+| **Route Explorer** | Inspect original query routing | Query Router |
 
-### E1–E10 Evolution
+## 11. Which Feature Should I Use? ⭐
 
-| Phase | Problem | What was built | What it enabled |
-|---|---|---|---|
-| E1 | We needed database structures for users, collections, documents, and personal chunks without mixing them with scientific paper chunks. | users, collections, documents, shared chunks with Exclusive Arc. | A foundation for personal document isolation. |
-| E2 | The system needed to accept user PDFs safely. | PDF validation, extraction, hashing, duplicate detection. | Reliable document ingestion. |
-| E3 | Whole PDF text is too large/coarse for semantic retrieval. | deterministic chunks with page metadata. | retrievable evidence with page references. |
-| E4 | Chunks need semantic representations for vector search. | embedding generation and pgvector storage. | semantic retrieval. |
-| E5 | Relevant chunks must be retrieved from the correct personal collection. | collection/document-scoped vector search. | personal evidence retrieval without mixing collections. |
-| E6 | Retrieved chunks need to become a useful answer. | context construction + LLM answer generation + deterministic sources. | evidence-grounded personal answers. |
-| E7 | An LLM answer should not automatically be treated as supported. | deterministic checks + semantic validation states. | explicit grounding/validation status. |
-| E8 | The new system needed measurable tests. | retrieval/isolation/RAG/citation/validation/regression evaluation. | system-level verification. *(Note: E8 dynamic metrics are limited by static/mock evaluation scaffolding).* |
-| E9 | Personal functionality should not be coupled directly to Streamlit. | personal REST endpoints. | client-independent access to the personal backend. |
-| E10 | Backend capabilities need an actual user workflow. | collections, upload, documents, chat, sources, validation display. | complete end-to-end Personal Documents workflow. |
+| I want to... | Use |
+|---|---|
+| Find relevant scientific papers | **Scientific Search** |
+| Ask a single scientific question | **Scientific RAG** |
+| Have a multi-turn research conversation | **Scientific Chat** |
+| Upload and question my own PDFs | **Personal Documents** |
+| Ask questions across my PDFs and scientific papers | **Ask PQAI (Unified)** |
+| Count/filter/group scientific metadata | **SQL Explorer** |
+| Understand how the original scientific router classified a query | **Route Explorer** |
 
-### Why This Is More Than a Basic PDF RAG System
+**Crucial Distinction:** Route Explorer strictly inspects the *original scientific* router (Research Answer vs Database Metadata Query) and does NOT handle personal routing. Ask PQAI Unified is the F4 cross-domain router (SCIENTIFIC / PERSONAL / MIXED).
 
-A basic PDF chatbot often looks like:
-`PDF` → `split text` → `embeddings` → `vector DB` → `LLM` → `answer`
+## 12. Phase 0–19 — Original Scientific System
+The original foundation of PQAI.
+- **Phase 0 (Foundation) / Phase 1 (Database) / Phase 2 (Ingestion):** Core Python, PostgreSQL schema, ArXiv dataset.
+- **Phase 3 (Chunking) / Phase 4 (Vector):** Semantic chunks and `pgvector` similarity search.
+- **Phase 5 (Keyword) / Phase 6 (Hybrid/RRF) / Phase 7 (Re-ranking):** Full-text search, RRF fusion, Cross-Encoder reranking.
+- **Phase 8 (Retrieval Eval) / Phase 9 (Experiments):** Quantitative metrics (Recall, MRR).
+- **Phase 10 (RAG) / Phase 11 (RAG Eval):** LLM-as-a-judge correctness.
+- **Phase 12 (NL-to-SQL) / Phase 13 (SQL Security) / Phase 14 (NL-to-SQL Eval):** Natural language metadata querying.
+- **Phase 15 (Query Router):** Intelligently routed scientific queries to RAG vs NL-to-SQL.
+- **Phase 16 (FastAPI) / Phase 17 (Streamlit):** REST API and frontend UI.
+- **Phase 18 (Observability) / Phase 19 (Final Evaluation):** Prometheus, OpenTelemetry, rigorous system evaluation.
 
-PQAI's personal pipeline is significantly more structured:
-`Collection` → `validated ingestion` → `content hashing/deduplication` → `page-aware chunking` → `versioned/idempotent embeddings` → `collection-scoped retrieval` → `evidence context` → `RAG` → `source metadata` → `answer validation` → `API` → `UI`
+## 13. Extension E1–E10 — Personal Document Intelligence
+The first major evolution adding private data capability.
+- **WHY:** Users needed to query their own private documents securely.
+- **WHAT:** A parallel pipeline for PDF ingestion, multi-tenant databases, and scoped retrieval.
+- **HOW:** Multi-Tenant DB (E1), PDF Ingestion & Page-Aware Chunking (E2/E3), Personal Embeddings & Collection-Scoped Retrieval (E4/E5), Personal RAG & Answer Validation (E6/E7), Evaluation, API, and UI (E8/E9/E10).
+- **IMPORTANT DETAILS:** Personal retrieval intentionally differs from scientific, relying purely on Collection-scoped Vector Retrieval (`WHERE d.collection_id = %s`) + Personal RAG + Validation. A chunk belongs exclusively to a `paper_id` OR a `document_id`.
 
-Furthermore, the personal pipeline is integrated into a larger system that also contains scientific vector retrieval, keyword retrieval, hybrid RRF, reranking, scientific RAG, NL-to-SQL, SQL security, evaluation, and observability. *(Note: Personal retrieval intentionally uses a distinct, simpler vector-only path rather than the full scientific hybrid pipeline).*
+## 14. F1–F4 — Security, Reliability, Async Processing and Unified Query ⭐
 
-### Why We Reused the Existing PQAI Infrastructure
+### F1 — Authentication & Authorization
+**Problem:** Personal documents existed, but there was no real user identity.
+**Implemented:**
+- User registration and Password hashing with bcrypt
+- JWT authentication
+- Authenticated API requests
+- Collection ownership checks
+- Cross-user isolation
+- Logout/session clearing
 
-Rather than building a completely disconnected second application, PQAI reused its existing components:
-- PostgreSQL & pgvector
-- Embedding service (BAAI/bge-small-en-v1.5)
-- LLM abstraction (OpenRouter)
-- FastAPI architecture
-- Streamlit application framework
-- Testing and observability infrastructure
+### F2 — Ingestion Reliability
+**Problem:** PDF processing could fail after the document was created, leaving orphaned data.
+**Implemented:**
+- `PROCESSING` / `READY` / `FAILED` state machine
+- Processing owner token and Concurrency/Duplicate detection (409 Conflict)
+- Stale processing recovery and Safe retry behavior
+- Streaming uploads
+- `READY` completeness verification
 
-By reusing these, the extension becomes another native knowledge path inside PQAI.
+### F3 — Asynchronous Ingestion
+**Problem:** PDF parsing and ONNX embedding blocked the HTTP upload request, degrading UI performance.
+**Implemented:**
+- `HTTP 202 Accepted` immediately returned
+- FastAPI `BackgroundTasks` in-process execution
+- Temporary-file processing and background cleanup
+- UI polling and frontend processing status display
 
-### Features & Implementation Details
+### F4 — Unified Query
+**Problem:** Scientific and personal intelligence existed as completely siloed workflows.
+**Implemented:**
+- `SCIENTIFIC` routing
+- `PERSONAL` routing
+- `MIXED` routing
+- Cross-domain context construction
+- Domain-separated sources
+- Unified validation
 
-* **Collections:** Users can create and select collections. Personal documents are uploaded into these collections, enabling collection-scoped access in the current application architecture.
-* **PDF Ingestion:** Supports PDF validation, text extraction with PyMuPDF, page-aware extraction, SHA-256 content hashing, and duplicate detection within a collection.
-* **Chunking:** Uses deterministic word-based chunking (default target size 250 words, 30-word overlap). It preserves page metadata and maintains document/chunk relationships.
-* **Embeddings:** Uses the same `BAAI/bge-small-en-v1.5` model (384 dimensions) and pgvector storage as the scientific pipeline, with batching and idempotency behavior.
-* **Retrieval:** Uses personal vector retrieval with strict `collection_id` scoping (and `document_id` filtering where supported). *Note: Personal retrieval currently does NOT use the scientific hybrid/RRF/reranking pipeline.*
-* **Personal RAG:** Retrieved chunks become context, preserving source metadata (filename/page information). The LLM generates the answer from retrieved evidence, gracefully handling insufficient evidence.
-* **Answer Validation (E7 states):** Validates whether the generated answer is supported by retrieved evidence: `SUPPORTED`, `UNSUPPORTED`, `INSUFFICIENT_EVIDENCE`, `VALIDATION_UNAVAILABLE`.
-* **API Endpoints:** Implemented endpoints include:
-  * `POST /personal/collections`
-  * `GET /personal/collections`
-  * `POST /personal/collections/{collection_id}/documents`
-  * `GET /personal/collections/{collection_id}/documents`
-  * `POST /personal/collections/{collection_id}/ask`
+## 15. Database Architecture
+PostgreSQL with `pgvector`.
+- **Scientific:** `papers`, `authors`, `paper_authors`, `categories`.
+- **Personal:** `users`, `collections`, `documents`.
+- **Shared:** `chunks`, `chunk_embeddings`.
 
-### Data Isolation
+**Exclusive Arc Relationship:** A chunk represents text. It must belong to exactly one domain. In the `chunks` table, `paper_id XOR document_id` is enforced.
 
-Data isolation is conceptualized as follows:
+## 16. Retrieval Architecture
+- **Scientific retrieval:** Query → Embedding → Vector Search AND Keyword Search → Reciprocal Rank Fusion (RRF) → Cross-Encoder Reranking → Top Evidence.
+- **Personal retrieval:** Query → Embedding → strictly collection-scoped retrieval through the document's collection (`WHERE d.collection_id = %s`), with optional document-level filtering → Top Evidence.
 
-**Scientific:**
-`paper` → `scientific chunk` → `embedding`
+## 17. RAG Architecture
+- **Scientific RAG:** Question → Scientific Retrieval → Context Builder → LLM → Answer + Sources.
+- **Personal RAG:** Question → Collection-scoped Retrieval → Personal Context Builder → LLM → Answer → **Personal Validation** → Sources.
+- **Unified RAG:** Question → Unified Router → Scientific/Personal/Mixed retrieval → Context → LLM → Unified Validation → Answer + Domain-separated sources.
 
-**Personal:**
-`collection` → `document` → `personal chunk` → `embedding`
+## 18. NL-to-SQL and SQL Security
+For structured metadata questions (e.g. "How many physics papers are there?"), the NL-to-SQL engine generates SQL statements.
+**Security:**
+- Strictly `SELECT`-only.
+- Binds to an explicitly allowlisted set of tables (`papers`, `authors`, etc.).
+- Enforces an absolute `LIMIT` and hard timeout.
+- Executes within a heavily restricted, read-only PostgreSQL role.
 
-The shared `chunks` table uses the **Exclusive Arc constraint**: exactly one of `paper_id` or `document_id` must be populated. This matters because a personal chunk should not accidentally become a scientific chunk, and vice versa. 
+## 19. Authentication and Authorization
+- **Authentication:** "Who are you?" (JWT, bcrypt).
+- **Authorization:** "What are you allowed to access?" (Every personal API endpoint checks `user_id` against the JWT).
 
-*Important:* This structural application isolation is not real authentication/authorization. Real authentication remains a future phase.
+## 20. Ingestion Reliability
+PDF processing is prone to failure.
 
-### Why Personal Retrieval is Currently Simpler
+**F2** introduced reliable ingestion state management through `PROCESSING`, `READY`, and `FAILED` states, an `owner_token`, duplicate detection, stale-process recovery, streaming uploads, and completeness verification.
 
-**Scientific:** Vector + Keyword → RRF → Reranking
-**Personal:** Vector → Collection filtering
+**F3** then decoupled ingestion from the HTTP request cycle using FastAPI `BackgroundTasks`, returning `202 Accepted` while the UI polls for processing completion.
 
-The scientific corpus is large/domain-dense and benefits from multiple retrieval signals. Personal collections are currently smaller, so the MVP uses direct vector retrieval plus collection/document filtering. This is an intentional scope/design decision, not a claim of universal superiority.
+## 21. Validation
+Personal RAG answers undergo an explicit Validation step (`SUPPORTED`, `UNSUPPORTED`, `INSUFFICIENT_EVIDENCE`). It checks whether the answer is grounded in the text. It does **NOT** prove universal truth or guarantee zero hallucinations.
 
-### What the Extension Does NOT Do
+## 22. Evaluation and Testing
+- Retrieval Recall@1/@5/@10, MRR, Latency tracking.
+- RAG correctness and faithfulness (LLM-as-a-judge).
+- **Limitation:** The E8 Personal Evaluation was constructed with static/mock evaluator scaffolding. Its reported static benchmark metrics should not be presented as dynamic, production-verified benchmark results. Do not fabricate an overall "PQAI accuracy" number.
 
-Currently NOT implemented:
-- **Real authentication/authorization:** Uses `default_api_user` shim.
-- **OCR:** Only text-extractable PDFs are supported.
-- **Asynchronous processing:** Ingestion happens synchronously, buffering in memory.
-- **Personal hybrid/RRF/reranking:** Personal retrieval is vector-only.
-- **Personal NL-to-SQL:** Ordinary PDF text is unstructured and better handled by RAG. SQL would require additional architecture to handle metadata or extracted structured tables.
-- **Table extraction into structured SQL data.**
+## 23. Observability
+- **Prometheus metrics:** Exposes operational health (`pqai_requests_total`).
+- **OpenTelemetry:** Distributed tracing to visualize bottlenecks.
+- **MLflow:** Tracks evaluation scores.
+*Note: Personal document chunk content is deliberately obfuscated/excluded from telemetry to protect user privacy.*
 
-### Future Direction
+## 24. Security Model
+```mermaid
+flowchart TD
+    JWT[JWT]
+    USER[Current User]
+    COL[Collection Ownership Check]
+    DOC[Documents]
+    REJ[Reject Unauthorized]
+    CHK[Chunks]
+    RET[Vector Retrieval]
+    ANS[Personal Answer]
 
-Future architecture options include:
-- Authentication / Authorization
-- Ingestion hardening / background processing
-- Personal metadata NL-to-SQL
-- Unified query routing
-
-```text
-                    PQAI
-                      │
-          ┌───────────┴───────────┐
-          │                       │
-   Scientific Knowledge     Personal Knowledge
-          │                       │
-   Scientific RAG             Personal RAG
-          │                       │
-   Scientific SQL            Personal Metadata SQL
-          │                       │
-          └───────────┬───────────┘
-                      │
-                Future Router
+    JWT --> USER
+    USER --> COL
+    COL --> DOC
+    COL --> REJ
+    DOC --> CHK
+    CHK --> RET
+    RET --> ANS
 ```
-*(Note: This unified future router does not exist today).*
+**Core Concept:** `collection_id` alone ≠ authorization. The database strictly evaluates `WHERE id = collection_id AND user_id = current_user`.
 
-### Comparison with Scientific Pipeline
+## 25. API Endpoints
+The backend exposes robust FastAPI routes:
+- `POST /auth/register` & `POST /auth/token`
+- `POST /personal/collections` & `GET /personal/collections`
+- `POST /personal/collections/{id}/documents` (Upload - returns 202)
+- `GET /personal/collections/{id}/documents`
+- `POST /personal/collections/{id}/ask` (Personal RAG)
+- `POST /search` (Scientific Retrieval)
+- `POST /rag/ask` (Scientific RAG)
+- `POST /query/unified` (F4 Cross-Domain Unified RAG)
+- `POST /query/nl2sql`
+- `GET /health` & `/metrics`
 
-| Capability | Scientific Corpus | Personal Documents |
-|---|---|---|
-| Data source | Scientific corpus | User-uploaded PDFs |
-| Chunk ownership | `paper_id` | `document_id` |
-| Retrieval | Vector + Keyword + RRF + reranking | Collection-scoped vector retrieval |
-| RAG | Yes | Yes |
-| Validation | Existing validation/evaluation | E7 personal validation |
-| NL-to-SQL | Yes | Not currently |
-| UI | Scientific research UI | Personal Documents UI |
-| Collection isolation | N/A (global corpus) | Yes |
+## 26. Project Structure
+- `api/` — FastAPI routes and schemas.
+- `db/` — Database migrations and schema definitions.
+- `ingestion/` — arXiv and personal PDF parsing pipelines.
+- `generation/` — RAG pipelines, LLM interfaces, Routers.
+- `retrieval/` — Search mechanisms (Vector, Keyword, Hybrid, Cross-Encoder).
+- `evaluation/` — Metrics and benchmarking.
+- `tests/` — Comprehensive pytest suite.
+- `telemetry/` — Prometheus and OpenTelemetry config.
+- `ui/` — Streamlit frontend application.
 
-## 🏛️ Architecture Overview
-
-The system architecture is cleanly separated into user-facing interfaces and backend API routes.
-
-### Normal UI Flow
-```text
-      USER
-       ↓
-   STREAMLIT UI
-       ↓
-    FASTAPI
-       ↓
-  /ask or /chat
-       ↓
-     ROUTER
-       ↓
-RAG / SQL / UNSUPPORTED
+## 27. Installation
+**Prerequisites:** Windows PowerShell, Python 3.11+, Docker, OpenRouter API Key.
+```powershell
+git clone https://github.com/Cassion478/PQAI.git
+cd PQAI
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cp .env.example .env
+# Edit .env to set OPENROUTER_API_KEY and JWT_SECRET_KEY
+docker compose up -d
 ```
 
-### Developer / API Access
-```text
-     CLIENT
-       ↓
-    FASTAPI
- ┌─────┼─────┬─────────┬────────┐
- ↓     ↓     ↓         ↓        ↓
-/ask /chat /search  /router   /sql
+## 28. Running PQAI
+**Terminal 1 (Backend):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+$env:JWT_SECRET_KEY="your-secure-local-secret"
+python -m uvicorn api.app:app --host 127.0.0.1 --port 8000
+```
+**Terminal 2 (Frontend):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m streamlit run ui/app.py
 ```
 
-1. **User / UI:** The user interacts with a clean Streamlit interface.
-2. **FastAPI Backend:** The UI sends requests to the `/ask` or `/chat` REST endpoints.
-3. **Query Router:** Analyzes the prompt primarily using deterministic classification (with an LLM fallback where configured) and decides if it needs semantic text (RAG), database metadata (SQL), or if it's off-topic (Unsupported).
-4. **Execution Paths:** RAG handles text chunk retrieval, and SQL handles structured metadata translation.
+## 29. Demo Workflow (5-Minute PQAI Demo)
+1. **Login/Register:** Proves JWT authentication works.
+2. **Scientific Search:** Proves Hybrid+Reranking vector search over the public corpus.
+3. **Scientific RAG:** Proves context-grounded scientific answering.
+4. **Scientific Chat:** Proves multi-turn memory.
+5. **Create Personal Collection & Upload PDF:** Proves collection isolation and asynchronous ingestion (HTTP 202).
+6. **Wait for READY:** Proves the background worker extracts, chunks, and embeds the PDF reliably.
+7. **Ask Personal RAG question:** Proves collection-scoped retrieval and validation mechanisms.
+8. **Open Ask PQAI Unified:** Proves F4 Cross-Domain Intelligence (Scientific/Personal/Mixed).
+9. **SQL Explorer:** Proves secure NL-to-SQL conversion against metadata.
+10. **Logout:** Proves session clearance.
 
----
+## 30. System Verification Status ⭐
+PQAI 2.0 has completed its local end-to-end verification.
 
-## ⚙️ Technology Stack: Why these technologies work together
+### Automated Verification
+| Area | Result |
+|---|---|
+| Full pytest suite | **432 passed** |
+| Skipped | **1** |
+| Warnings | **11** |
+| Authentication tests | Passed |
+| Personal API tests | Passed |
+| F2 ingestion reliability | Passed |
+| F3 async ingestion | Passed |
+| Personal UI tests | Passed |
+| F4 unified query tests | Passed |
 
-| Technology | Why PQAI uses it | Problem solved |
-|---|---|---|
-| **Python 3** | Application + ML logic | Excellent ML, API, and data ecosystem. |
-| **PostgreSQL** | Structured metadata + chunks | ACID-compliant storage for metadata and text chunks. |
-| **pgvector** | Vector similarity search | Enables native exact vector similarity search inside the database. |
-| **FastAPI** | Backend / API boundary | High performance async request handling and routing. |
-| **Streamlit** | Human-facing interface | Rapidly building interactive chat interfaces safely separated from the DB. |
-| **BAAI/bge-small-en-v1.5** | Embedding model | Converts text into mathematical vectors (384 dimensions) capturing semantic meaning. Runs via FastEmbed/ONNX. |
-| **Cross-Encoder** | Precise relevance scoring | Orders candidate chunks precisely before they go to the LLM. |
-| **OpenRouter / LLM** | Generation, NL2SQL, & routing | Provides access to massive LLMs for text generation and SQL translation. |
-| **Prometheus** | Operational metrics | Tracks API latencies, error rates, and router decisions. |
-| **OpenTelemetry** | Request tracing | Traces a request as it flows through the router, retrieval, and LLM stages. |
-| **MLflow** | Experiment tracking | Logs benchmark scores, latency percentiles, and LLM-judge metrics across experiments. |
-| **pytest** | Automated verification | Ensures all components and the final SystemEvaluator run correctly and deterministically. |
+*(The complete regression suite was executed after the final F1–F4/UI fixes. No benchmark numbers are fabricated).*
 
----
+### Manual UI Verification
+The following workflows were manually tested:
+- Login / registration
+- Logout
+- Scientific Search
+- Scientific Chat
+- Scientific RAG
+- Personal document upload
+- Personal RAG
+- Collection isolation
+- Unified Scientific queries
+- Unified Personal queries
+- Unified Mixed queries
+- SQL Explorer
+- Route Explorer
 
-## 🔎 Retrieval In Depth
-
-PQAI does NOT simply perform one vector search. It uses a **Multi-Stage Retrieval Pipeline**.
-
-### Why does PQAI use hybrid retrieval?
-
-**Vector search:**
-- Good for semantic similarity.
-- Useful when different words express similar concepts (synonyms).
-- Can struggle with exact names, acronyms, rare terms, and exact phrases.
-
-**Keyword search:**
-- Good for exact lexical matches.
-- Useful for names, acronyms, terminology, and phrases.
-- Can struggle with paraphrasing and semantic similarity.
-
-Therefore, PQAI combines both:
-```text
-    Vector + Keyword
-          ↓
-         RRF
-          ↓
-      Reranking
-          ↓
-        Top-K
+## 31. Troubleshooting ⭐
+**Streamlit launcher error:** If `streamlit run ui/app.py` points to an old Python installation:
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m streamlit run ui/app.py
 ```
-*(Note: Hybrid retrieval does not guarantee better results for every possible query, but broadly improves recall).*
+This ensures Streamlit runs from the active virtual environment.
 
-### Why Reciprocal Rank Fusion (RRF)?
-RRF combines rankings from vector and keyword retrieval without requiring their raw scores to be on the same scale. PQAI's implementation uses `k = 60` as its RRF rank-fusion constant.
+**JWT_SECRET_KEY missing:** Set it before starting FastAPI:
+```powershell
+$env:JWT_SECRET_KEY="your-secure-local-secret"
+python -m uvicorn api.app:app --host 127.0.0.1 --port 8000
+```
 
-### Reranking Explained
-- **Initial Retrieval (Vectors/Keywords):** Optimized for broad candidate recall. 
-- **Reranking (Cross-Encoder):** Improves relevance ordering. It is computationally expensive, so it only evaluates the short list of candidates, ordering candidates by a more precise relevance score.
+**Backend and frontend:** Both must be running simultaneously!
+- FastAPI → http://127.0.0.1:8000
+- Streamlit → http://localhost:8501
 
-*(Note: Reranking improves precision but does not guarantee perfect results).*
+## 32. Architecture Decisions
+- **Why PostgreSQL + pgvector?** Provides relational metadata, transactional guarantees, and vector similarity search in one database.
+- **Why personal retrieval is not hybrid?** The personal MVP prioritizes strict collection isolation and predictable retrieval. Scientific retrieval requires broader corpus discovery, so it uses vector + keyword + RRF + reranking.
+- **Why BackgroundTasks instead of Celery?** PQAI 2.0 intentionally avoids introducing distributed infrastructure during the local MVP. F2 stale recovery provides recovery semantics for interrupted processing. (It is an in-process background execution mechanism, not a durable queue).
+- **Why application-level authorization instead of RLS?** The project currently has authenticated application-level ownership checks. PostgreSQL RLS is explicitly deferred.
+- **Why NL-to-SQL instead of using RAG for counts?** Questions such as "How many papers are in the database?" are structured database questions. SQL provides deterministic aggregation instead of asking an LLM to infer counts from retrieved semantic text.
 
----
+## 33. Known Limitations
+- No OCR (Optical Character Recognition) for image-heavy PDFs.
+- No persistent personal chat history.
+- No PostgreSQL RLS (authorization is application-level).
+- Personal retrieval is vector-only.
+- FastAPI `BackgroundTasks` is not a durable job queue.
+- No production-scale multi-user load testing has been performed.
+- The E8 personal evaluation framework possesses static/mock evaluator limitations.
 
-## 📊 NL-to-SQL & SQL Security
+## 34. Production Deployment Readiness ⭐
+PQAI 2.0 is currently verified as a local development build. **Production deployment and infrastructure hardening are separate next steps.**
 
-Running AI-generated SQL on a production database is highly dangerous without controls. PQAI enforces a strict SQL Security Validator in Python before any query hits the database.
+Before production deployment, the following work remains:
+- Production PostgreSQL/pgvector hosting
+- Production secret management
+- HTTPS and Production CORS configuration
+- Persistent file/object storage
+- Durable background processing (Celery/Redis)
+- Production authentication/session strategy
+- Database backups
+- Monitoring and alerting
+- Load testing and Rate limiting
+- Deployment-specific environment configuration
 
-The security layer uses structured SQL validation together with:
-- Table allowlists (`papers`, `authors`, `paper_authors`, `categories`, `paper_categories`)
-- Column allowlists
-- Restricted/system catalog access restrictions (rejecting `pg_catalog`, `information_schema`)
-- Dangerous-function restrictions (e.g., `pg_sleep`)
-- DML/DDL restrictions (explicit structural blocks on `DROP`, `DELETE`, etc.)
-- LIMIT enforcement
+## 35. Complete Roadmap
+PQAI 2.0 Status:
+- **Phase 0–19:** COMPLETE
+- **E1–E10:** COMPLETE
+- **F1–F4:** COMPLETE
+- **Local automated regression:** 432 passed, 1 skipped
+- **Manual local UI verification:** COMPLETE
+- **Production deployment:** NOT STARTED
 
-*(Note: PQAI does not rely on naive string matching alone, nor do we claim absolute security).*
-
-**Phase 19 Security Finding:** The end-to-end security benchmark achieved a pass rate of 4/5 cases (80%). This is a benchmark result, not proof of complete security. One case exposed an architectural finding: the NL2SQL LLM can transform a malicious SQL-like input into a benign semantic query intent *before* the raw SQL validator sees the original payload.
-
----
-
-## 🔌 API Endpoints
-
-FastAPI exposes the following REST routes:
-
-| Method | Endpoint | Purpose | Input | Output |
-|---|---|---|---|---|
-| GET | `/health` | Basic liveness check. | None | `{ "status": "ok" }` |
-| GET | `/ready` | Deep readiness check (tests DB connections). | None | `{ "status": "ready", ... }` |
-| GET | `/metrics` | Prometheus metrics endpoint. | None | Plain text metrics stream. |
-| POST | `/search` | Direct access to the retrieval pipeline. | `{ "query": "..." }` | Top-K evidence chunks with metadata. |
-| POST | `/router` | Direct access to the query classifier. | `{ "query": "..." }` | `{ "route": "rag" | "sql" | "unsupported" }` |
-| POST | `/sql` | Executes NL-to-SQL queries safely. | `{ "query": "..." }` | SQL result rows + the executed query. |
-| POST | `/ask` | Synchronous RAG endpoint. | `{ "query": "..." }` | Complete markdown answer + sources. |
-| POST | `/chat` | Streaming interactive chat endpoint. | Chat History Array | Server-Sent Events (streamed tokens). |
-
----
-
-## 🖥️ Streamlit UI
-
-The user interface (Streamlit) is a completely separate application from the backend (FastAPI). 
-**The UI does NOT directly access PostgreSQL.** 
-
-Instead, the UI uses an HTTP client to communicate with the FastAPI endpoints. This frontend/backend separation ensures:
-- **Security:** The frontend cannot arbitrarily query the database.
-- **Maintainability:** The API can be reused by other clients (e.g., mobile apps).
-- **Clean State:** The UI manages session-based chat history in-memory independently of the stateless backend.
-
----
-
-## 📚 Data Ingestion & Database Architecture
-
-**Ingestion Pipeline:**
-- arXiv metadata and abstracts are ingested and indexed.
-- Abstract text is divided into chunks for retrieval.
-- Metadata such as authors, categories, dates, and paper information is stored relationally.
-- Embeddings are generated for the indexed chunks.
-- *Note: PQAI does not currently provide arbitrary live PDF upload through the UI. The current documented corpus scope is 195 production papers containing indexed arXiv metadata and abstracts.*
-
-**Database Schema:**
-PQAI uses a normalized PostgreSQL schema with `pgvector`:
-- `papers`: Core metadata (title, abstract, published_date).
-- `authors` & `paper_authors`: Many-to-many relationship tracking who wrote what.
-- `categories` & `paper_categories`: Many-to-many relationship tracking ArXiv domains (e.g., cs.AI).
-- `chunks`: The actual split text of the abstracts, linked back to the `papers` table via a foreign key.
-- `chunk_embeddings`: The `pgvector` table storing the mathematical representation of each chunk for exact vector similarity search.
-
----
-
-## 📏 Evaluation & Observability
-
-PQAI doesn't just say "it works." It measures it. The project evolved through rigorous evaluation phases:
-- **Phase 8:** Retrieval evaluation (Recall/MRR metrics).
-- **Phase 9:** Embedding experiments.
-- **Phase 11:** RAG evaluation (LLM-as-a-judge for correctness).
-- **Phase 14:** NL-to-SQL evaluation.
-- **Phase 15:** Router evaluation.
-- **Phase 19:** Final `SystemEvaluator` measuring the true end-to-end FastAPI boundary.
-
-### Final Phase 19 Measured Results
-| Component | Metric | Result |
-|---|---|---|
-| **Router** | Accuracy *(Deterministic)* | 11/11 (100.0%) |
-| **SQL** | Execution Success *(Deterministic)* | 4/4 cases |
-| **Security** | Benchmark Pass Rate *(Deterministic)* | 4/5 cases (80%) |
-| **RAG** | Correctness *(LLM-Judged)* | 2.50 / 5.0 |
-| **RAG** | Faithfulness *(LLM-Judged)* | 2.50 / 5.0 |
-| **System** | Errors | 0 |
-| **System** | Latencies | P50 = 5062 ms, P90 = 19651 ms, P99 = 50531 ms |
-
-### Observability
-Phase 18 introduced enterprise observability:
-- **Prometheus:** Operational metrics (e.g., `pqai_requests_total`, `pqai_request_duration_seconds`, `pqai_route_decisions_total`, `pqai_llm_generation_seconds`, `pqai_retrieval_results_count`).
-- **OpenTelemetry:** Distributed tracing to visualize exact latency bottlenecks between retrieval and the LLM.
-- **MLflow:** Tracks evaluation scores mathematically across different experiment runs.
-
----
-
-## 🛠️ Setup Instructions
-
-**Prerequisites:** Python 3.11+, Docker, and an OpenRouter API key.
-
-1. **Clone and enter the repo:**
-   ```bash
-   git clone https://github.com/Cassion478/PQAI.git
-   cd PQAI
-   ```
-2. **Create a virtual environment & install dependencies:**
-   ```bash
-   python -m venv .venv
-   .venv\Scripts\activate      # Windows
-   pip install -r requirements.txt
-   ```
-3. **Configure Environment:**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your OPENROUTER_API_KEY and DB credentials
-   ```
-4. **Start PostgreSQL + pgvector:**
-   ```bash
-   docker compose up -d
-   ```
-5. **Run the Application:**
-   Terminal 1 (Backend API):
-   ```bash
-   .venv\Scripts\python.exe -m uvicorn api.app:app --host 127.0.0.1 --port 8000 --reload
-   ```
-   Terminal 2 (Frontend UI):
-   ```bash
-   .venv\Scripts\streamlit.exe run ui/app.py
-   ```
-6. **Run Tests & Evaluations:**
-   ```bash
-   .venv\Scripts\python.exe -m pytest tests/ -ra -q
-   .venv\Scripts\python.exe evaluation/system_eval.py
-   ```
-
----
-
-## 📁 Project Structure
-- `api/` — FastAPI application, routes, and schemas (including personal endpoints).
-- `db/` — Database migrations, models, and connection logic (handling multi-tenant structures).
-- `ingestion/` — Ingestion pipelines for scientific arXiv data and personal PDF documents.
-- `generation/` — RAG pipelines, LLM interfaces, Router, and NL2SQL service.
-- `retrieval/` — Hybrid search, vector/keyword search, Cross-Encoder reranking, and collection-scoped retrieval.
-- `evaluation/` — End-to-end SystemEvaluator and benchmark datasets.
-- `tests/` — Comprehensive pytest suite for all components (scientific and personal).
-- `telemetry/` & `utils/` — Prometheus metrics and OpenTelemetry configurations.
-- `ui/` — Streamlit frontend (Scientific UI and Personal Documents UI tabs).
-
----
-
-## ⚠️ Known Limitations
-
-### Scientific Pipeline
-- **Corpus Scope:** Limited to 195 production ArXiv metadata/abstract papers in Physics and CS.
-- **External LLM Dependency:** RAG, routing (LLM fallback), and NL2SQL rely on OpenRouter API limits and latency (leading to high P99 request durations).
-- **LLM Judge Variance:** Evaluation correctness/faithfulness scores are non-deterministic.
-- **Security Benchmark Constraint:** Discovered in Phase 19; the LLM reformulates raw malicious inputs before validation, creating a semantic transformation rather than a hard query rejection at the router.
-
-### Personal Document Intelligence
-- Personal retrieval currently uses vector retrieval rather than the scientific hybrid/RRF/reranking pipeline.
-- OCR is not implemented.
-- Personal NL-to-SQL is not implemented.
-- **F3 Asynchronous Ingestion & UI Status**: Refactored personal document upload to natively support FastAPI `BackgroundTasks`, decoupling heavy ONNX vector embedding from the HTTP request cycle and reducing web worker thread pool exhaustion. It explicitly inherits the F2 document reliability contract and gracefully manages asynchronous job temp-file cleanup and recovery through the existing database state machine.
-  - OCR is not implemented.
-  - Personal NL-to-SQL is not implemented.
-
-### Recent Enhancements
-- **F1 Authentication & Authorization**: Secured via JWT, bcrypt passwords, and robust user isolation.
-- **F2 Ingestion Reliability**: Addressed memory bloat via streaming uploads. Handled concurrent duplicate upload race conditions. Implemented explicit document state machine (`PROCESSING`, `READY`, `FAILED`) to ensure that embedding failures or hard crashes allow safe recovery and don't permanently orphan documents or return 500s.
-- OCR is not implemented.
-- Personal NL-to-SQL is not implemented.
-- **F3 Asynchronous Ingestion & UI Status**: Refactored personal document upload to natively support FastAPI `BackgroundTasks`, decoupling heavy ONNX vector embedding from the HTTP request cycle and reducing web worker thread pool exhaustion. It explicitly inherits the F2 document reliability contract and gracefully manages asynchronous job temp-file cleanup and recovery through the existing database state machine.
-  - OCR is not implemented.
-  - Personal NL-to-SQL is not implemented.
-- E8 dynamic benchmark evaluation is limited by static/mock evaluation scaffolding.
-
----
-
-## 🗺️ Roadmaps
-
-### Original Scientific Pipeline (Phases 0-19)
-
-- [x] Phase 0 — Foundation
-- [x] Phase 1 — Database Architecture
-- [x] Phase 2 — Dataset & Ingestion
-- [x] Phase 3 — Chunking & Embeddings
-- [x] Phase 4 — Vector Retrieval
-- [x] Phase 5 — Keyword Retrieval
-- [x] Phase 6 — Hybrid Retrieval / RRF
-- [x] Phase 7 — Re-ranking
-- [x] Phase 8 — Retrieval Evaluation
-- [x] Phase 9 — Embedding Experiments
-- [x] Phase 10 — RAG
-- [x] Phase 11 — RAG Evaluation
-- [x] Phase 12 — NL-to-SQL
-- [x] Phase 13 — SQL Security
-- [x] Phase 14 — NL-to-SQL Evaluation
-- [x] Phase 15 — Query Router
-- [x] Phase 16 — FastAPI
-- [x] Phase 17 — Streamlit UI
-- [x] Phase 18 — Testing & Observability
-- [x] Phase 19 — Final Evaluation & Documentation
-
-*(Master Plan is Complete. No Phase 20 exists.)*
-
-### Personal Document Extension (E1-E10)
-- [x] Phase E1 — Multi-Tenant Database Schema
-- [x] Phase E2 — Personal PDF Ingestion
-- [x] Phase E3 — Page-Aware Text Chunking
-- [x] Phase E4 — Personal Document Embeddings
-- [x] Phase E5 — Collection-Scoped Vector Retrieval
-- [x] Phase E6 — Personal RAG
-- [x] Phase E7 — Answer Validation
-- [x] Phase E8 — Personal System Evaluation
-- [x] Phase E9 — Personal Document FastAPI Integration
-- [x] Phase E10 — Personal Document Streamlit UI
-
-*(The Personal Document Extension E1-E10 is COMPLETE).*
-
-### Future Architecture Options
-- Authentication / Authorization
-- Ingestion hardening / Background processing
-- Personal metadata NL-to-SQL
-- Unified query routing
+*F4 marks the final feature-development phase of PQAI 2.0. Production deployment and infrastructure hardening are separate next steps.*

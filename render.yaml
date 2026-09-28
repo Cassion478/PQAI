@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: pqai-ui
+    env: docker
+    dockerfilePath: ./Dockerfile.ui
+    autoDeploy: false
+    envVars:
+      - key: PQAI_API_URL
+        # Uses Render's internal DNS to securely connect to the private API service
+        value: http://pqai-api:8000
+
+  - type: pserv
+    name: pqai-api
+    env: docker
+    dockerfilePath: ./Dockerfile.api
+    autoDeploy: false
+    # Optional pre-deploy command to run database migrations
+    # preDeployCommand: python -m db.migrate
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        sync: false # Requires manual entry in Render dashboard
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GENERATOR_PROVIDER
+        value: "openrouter"
+      - key: GENERATOR_MODEL
+        value: "openai/gpt-4o-mini" # Example placeholder

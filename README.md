@@ -1,12 +1,6 @@
 # PQAI — Research Intelligence / Scientific Research Assistant with Personal Document Intelligence
 
-> **Project Status:** PQAI 2.0 Feature Development Complete
->
-> Phase 0–19 ✅ | E1–E10 ✅ | F1–F4 ✅
->
-> Local Regression: 432 passed, 1 skipped
->
-> Production Deployment: Next Stage
+
 
 ## 1. What is PQAI?
 PQAI is NOT simply a chatbot. It is a measurable, reproducible, and explainable research intelligence architecture.

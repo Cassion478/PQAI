@@ -454,3 +454,7 @@ PQAI 2.0 Status:
 - **Production deployment:** NOT STARTED
 
 *F4 marks the final feature-development phase of PQAI 2.0. Production deployment and infrastructure hardening are separate next steps.*
+
+
+## 36. License
+This project is licensed under the [MIT License](LICENSE).

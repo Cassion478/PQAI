@@ -57,22 +57,29 @@ A seamless transition leveraging existing Render capabilities:
 3. Executes `preDeployCommand: python -m db.migrate`.
 4. Starts the API container using Uvicorn.
 
-## 13. Local Smoke Tests (Verified)
-- `docker build` (Successful)
+## 13. Local Smoke Tests (LOCAL VERIFIED)
+- `docker build` (Successful - CPU Torch optimization applied)
 - Container started mapping test DB and arbitrary mock credentials.
 - `GET /health` returned `200 OK`.
 - `GET /ready` verified DB and LLM connectivity.
 - `POST /auth/token` verified JWT validation and decoding bounds.
 - Protected route (`POST /personal/collections`) strictly rejected requests lacking the minted token (401 Unauthorized), but allowed verified token users to create isolated collections.
 
-## 14. Security Checks
-Exhaustive verification of `docker logs` and test exceptions ensures no trace of `DATABASE_URL`, passwords, or API keys leaks to stdout/stderr.
+## 14. Render Production Verification (NOT VERIFIED)
+- **Render Build**: Requires manual dashboard verification.
+- **Pre-Deploy Migration**: Requires manual dashboard verification.
+- **Production PostgreSQL Connectivity**: Requires manual dashboard verification.
+- **OpenRouter Inference**: Requires manual dashboard verification.
+- **Production Endpoints (`/health`, `/ready`)**: Requires manual dashboard verification.
 
-## 15. Known Limitations
+## 15. Security Checks
+Exhaustive verification of `docker logs` and test exceptions locally ensures no trace of `DATABASE_URL`, passwords, or API keys leaks to stdout/stderr.
+
+## 16. Known Limitations
 - Initial embedding queries take ~30 seconds upon the container's very first startup to download the BAAI ONNX model weights into memory. Subsequent requests are accelerated. 
 
-## 16. Rollback Procedure
+## 17. Rollback Procedure
 If the Render deployment fails, redeploy the preceding commit hash via the Render dashboard. Since D6 involves no functional product changes, only infrastructural definitions, rollback relies exclusively on standard CI/CD reversal.
 
-## 17. Next Stage
+## 18. Next Stage
 **D7 — Streamlit Deployment:** Expose the user interface and point it towards the internal `http://pqai-api:8000` hostname.

@@ -6,24 +6,21 @@ services:
     autoDeploy: false
     envVars:
       - key: PQAI_API_URL
-        # Uses Render's internal DNS to securely connect to the private API service
-        value: http://pqai-api:8000
+        # Uses Render's internal DNS or public URL to securely connect to API
+        value: https://pqai-api.onrender.com
 
-  - type: pserv
+  - type: web
     name: pqai-api
     runtime: docker
-    plan: 1c-2g
+    plan: free
     dockerfilePath: ./Dockerfile.api
     autoDeploy: false
-    # Pre-deploy command to run database migrations
-    preDeployCommand: python -m db.migrate
+    healthCheckPath: /health
     envVars:
       - key: PORT
         value: "8000"
       - key: DATABASE_URL
-        fromDatabase:
-          name: pqai-postgres
-          property: connectionString
+        sync: false # Requires manual entry to point to Supabase IPv4 connection string
       - key: JWT_SECRET_KEY
         sync: false
       - key: OPENROUTER_API_KEY
@@ -32,11 +29,3 @@ services:
         value: "openrouter"
       - key: GENERATOR_MODEL
         value: "openai/gpt-4o-mini" # Example placeholder
-
-databases:
-  - name: pqai-postgres
-    databaseName: pqai_production
-    user: pqai_user
-    postgresMajorVersion: "16"
-    plan: free
-    ipAllowList: []

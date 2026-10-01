@@ -19,6 +19,11 @@ class AppConfig(BaseModel):
     db_readonly_user: Optional[str] = Field(default_factory=lambda: os.getenv("DB_READONLY_USER"))
     db_readonly_password: Optional[str] = Field(default_factory=lambda: os.getenv("DB_READONLY_PASSWORD"))
 
+    # Connection Pool settings
+    db_pool_min_size: int = Field(default_factory=lambda: int(os.getenv("DB_POOL_MIN_SIZE", "2")))
+    db_pool_max_size: int = Field(default_factory=lambda: int(os.getenv("DB_POOL_MAX_SIZE", "10")))
+    db_pool_timeout: float = Field(default_factory=lambda: float(os.getenv("DB_POOL_TIMEOUT", "30.0")))
+
     # SQL Security Config (Phase 13)
     sql_statement_timeout_ms: int = Field(default_factory=lambda: int(os.getenv("SQL_STATEMENT_TIMEOUT_MS", "5000")), validate_default=True)
     sql_max_limit: int = Field(default_factory=lambda: int(os.getenv("SQL_MAX_LIMIT", "100")), validate_default=True)
@@ -37,7 +42,7 @@ class AppConfig(BaseModel):
     generator_model: Optional[str] = Field(default_factory=lambda: os.getenv("GENERATOR_MODEL"))
     judge_provider: Optional[str] = Field(default_factory=lambda: os.getenv("JUDGE_PROVIDER"))
     judge_model: Optional[str] = Field(default_factory=lambda: os.getenv("JUDGE_MODEL"))
-    
+
     ollama_base_url: str = Field(default_factory=lambda: os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"))
 
     # Caching and State
@@ -60,11 +65,11 @@ class AppConfig(BaseModel):
         if v < 0:
             raise ValueError(f"Value must be non-negative. Got {v}.")
         return v
-    
+
     @model_validator(mode="after")
     def validate_providers_and_keys(self) -> "AppConfig":
         active_providers = set()
-        
+
         def resolve_provider(role_provider: Optional[str]) -> str:
             p = role_provider or self.llm_provider
             if not p:
@@ -97,7 +102,7 @@ class AppConfig(BaseModel):
             raise ValueError("OpenAI API key is required because OpenAI is an active provider.")
         if "gemini" in active_providers and not self.gemini_api_key:
             raise ValueError("Gemini API key is required because Gemini is an active provider.")
-        
+
         # Fallback constraints
         if self.llm_fallback_enabled:
             if not self.llm_fallback_provider:

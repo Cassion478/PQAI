@@ -63,10 +63,12 @@ services = {}
 async def lifespan(app: FastAPI):
     # Startup
     try:
+        config = get_config()
         pool = ConnectionPool(
             conninfo=get_conn_info(),
-            min_size=2,
-            max_size=10,
+            min_size=config.db_pool_min_size,
+            max_size=config.db_pool_max_size,
+            timeout=config.db_pool_timeout,
             open=True,
             check=ConnectionPool.check_connection
         )

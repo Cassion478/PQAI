@@ -12,6 +12,10 @@ logger = setup_logger("db_migrate")
 
 def get_conn_info():
     load_dotenv()
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        return database_url
+
     db_user = os.getenv("DB_USER", "postgres")
     db_password = os.getenv("DB_PASSWORD", "")
     db_host = os.getenv("DB_HOST", "localhost")
@@ -21,6 +25,10 @@ def get_conn_info():
 
 def get_readonly_conn_info():
     load_dotenv()
+    ro_database_url = os.getenv("READONLY_DATABASE_URL")
+    if ro_database_url:
+        return ro_database_url
+
     ro_user = os.getenv("DB_READONLY_USER")
     ro_pass = os.getenv("DB_READONLY_PASSWORD")
     if ro_user and ro_pass:

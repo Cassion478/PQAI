@@ -42,8 +42,9 @@ In Render, we explicitly set `PQAI_API_URL=http://pqai-api:8000` in `render.yaml
 Because Streamlit natively performs backend data fetching directly via Python (`httpx`) on the server-side, it operates entirely outside of the browser context. Thus, **no Cross-Origin Resource Sharing (CORS) middleware is required** on the FastAPI backend for this architecture. Bypassing global CORS `*` overrides strengthens production security.
 
 ## 9. Health Check Behavior
-- `/health`: Liveness probe. Deterministic, unauthenticated, instantaneous, returning `{"status": "ok"}`.
-- `/ready`: Readiness probe. Authenticates database and LLM availability before signaling that traffic routing is safe.
+- **Render Infrastructure Health Check**: Because `pqai-api` is deployed as a Private Service (`type: pserv`), Render uses its native **TCP health check** by default. Render will verify that the service successfully accepts TCP connections on port 8000. It does *not* issue HTTP requests to a `healthCheckPath` for this service type.
+- **Application Liveness (`/health`)**: A lightweight, unauthenticated application HTTP endpoint returning `{"status": "ok"}`. It executes instantaneously without querying PostgreSQL, calling OpenRouter, or running embeddings/RAG. While not automatically polled by Render infrastructure, it remains available for internal developer monitoring.
+- **Application Readiness (`/ready`)**: A separate HTTP endpoint that actively authenticates database connectivity and validates LLM availability before signaling that the application is fully capable of serving RAG queries. It should not be used as a high-frequency liveness probe due to its heavy downstream dependencies.
 
 ## 10. Logging and Privacy Rules
 Production logging strictly excludes sensitive payload values:

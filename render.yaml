@@ -1,7 +1,7 @@
 services:
   - type: web
     name: pqai-ui
-    env: docker
+    runtime: docker
     dockerfilePath: ./Dockerfile.ui
     autoDeploy: false
     envVars:
@@ -11,16 +11,19 @@ services:
 
   - type: pserv
     name: pqai-api
-    env: docker
+    runtime: docker
+    plan: 1c-2g
     dockerfilePath: ./Dockerfile.api
     autoDeploy: false
-    # Optional pre-deploy command to run database migrations
-    # preDeployCommand: python -m db.migrate
+    # Pre-deploy command to run database migrations
+    preDeployCommand: python -m db.migrate
     envVars:
       - key: PORT
         value: "8000"
       - key: DATABASE_URL
-        sync: false # Requires manual entry in Render dashboard
+        fromDatabase:
+          name: pqai-postgres
+          property: connectionString
       - key: JWT_SECRET_KEY
         sync: false
       - key: OPENROUTER_API_KEY
@@ -29,3 +32,11 @@ services:
         value: "openrouter"
       - key: GENERATOR_MODEL
         value: "openai/gpt-4o-mini" # Example placeholder
+
+databases:
+  - name: pqai-postgres
+    databaseName: pqai_production
+    user: pqai_user
+    postgresMajorVersion: "16"
+    plan: free
+    ipAllowList: []

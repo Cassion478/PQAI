@@ -10,7 +10,7 @@ def get_auth_headers(client: TestClient) -> dict:
     username = f"testuser_{uuid.uuid4()}"
     password = "securepassword"
     client.post("/auth/register", json={"username": username, "password": password})
-    res = client.post("/auth/token", json={"username": username, "password": password})
+    res = client.post("/auth/token", data={"username": username, "password": password})
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
 def test_personal_collection_crud():

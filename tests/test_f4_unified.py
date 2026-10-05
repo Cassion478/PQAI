@@ -13,7 +13,7 @@ def auth_headers(test_client):
     username = f"testuser_{uuid.uuid4()}"
     password = "securepassword123"
     test_client.post("/auth/register", json={"username": username, "password": password})
-    res = test_client.post("/auth/token", json={"username": username, "password": password})
+    res = test_client.post("/auth/token", data={"username": username, "password": password})
     if res.status_code != 200:
         raise ValueError(f"Auth failed: {res.json()}")
     token = res.json()["access_token"]

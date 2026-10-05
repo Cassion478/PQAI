@@ -25,7 +25,7 @@ def test_register_and_login():
         assert res.status_code == 400
         
         # 3. Login
-        res = client.post("/auth/token", json={"username": username, "password": password})
+        res = client.post("/auth/token", data={"username": username, "password": password})
         assert res.status_code == 200
         token_data = res.json()
         assert "access_token" in token_data
@@ -54,8 +54,8 @@ def test_authorization_isolation():
         client.post("/auth/register", json={"username": u1, "password": pw})
         client.post("/auth/register", json={"username": u2, "password": pw})
         
-        t1 = client.post("/auth/token", json={"username": u1, "password": pw}).json()["access_token"]
-        t2 = client.post("/auth/token", json={"username": u2, "password": pw}).json()["access_token"]
+        t1 = client.post("/auth/token", data={"username": u1, "password": pw}).json()["access_token"]
+        t2 = client.post("/auth/token", data={"username": u2, "password": pw}).json()["access_token"]
         
         h1 = {"Authorization": f"Bearer {t1}"}
         h2 = {"Authorization": f"Bearer {t2}"}
@@ -90,14 +90,14 @@ def test_auth_wrong_password():
         password = "securepassword123"
         client.post("/auth/register", json={"username": username, "password": password})
         
-        res = client.post("/auth/token", json={"username": username, "password": "wrongpassword"})
+        res = client.post("/auth/token", data={"username": username, "password": "wrongpassword"})
         assert res.status_code == 401
         assert "Incorrect username or password" in res.json()["detail"]
 
 def test_auth_nonexistent_username():
     with TestClient(app) as client:
 
-        res = client.post("/auth/token", json={"username": f"nonexistent_{uuid.uuid4()}", "password": "password"})
+        res = client.post("/auth/token", data={"username": f"nonexistent_{uuid.uuid4()}", "password": "password"})
         assert res.status_code == 401
         assert "Incorrect username or password" in res.json()["detail"]
 
@@ -107,7 +107,7 @@ def test_expired_jwt():
         username = f"testuser_{uuid.uuid4()}"
         password = "securepassword123"
         client.post("/auth/register", json={"username": username, "password": password})
-        res = client.post("/auth/token", json={"username": username, "password": password})
+        res = client.post("/auth/token", data={"username": username, "password": password})
         user_id = res.json()["user_id"]
         
         # Create expired token manually
@@ -129,7 +129,7 @@ def test_invalid_signature_jwt():
         username = f"testuser_{uuid.uuid4()}"
         password = "securepassword123"
         client.post("/auth/register", json={"username": username, "password": password})
-        res = client.post("/auth/token", json={"username": username, "password": password})
+        res = client.post("/auth/token", data={"username": username, "password": password})
         user_id = res.json()["user_id"]
         
         # Create token with wrong secret
@@ -154,9 +154,9 @@ def test_cross_user_upload_and_tampering():
         client.post("/auth/register", json={"username": u1, "password": pw})
         client.post("/auth/register", json={"username": u2, "password": pw})
         
-        t1 = client.post("/auth/token", json={"username": u1, "password": pw}).json()["access_token"]
-        u1_id = client.post("/auth/token", json={"username": u1, "password": pw}).json()["user_id"]
-        t2 = client.post("/auth/token", json={"username": u2, "password": pw}).json()["access_token"]
+        t1 = client.post("/auth/token", data={"username": u1, "password": pw}).json()["access_token"]
+        u1_id = client.post("/auth/token", data={"username": u1, "password": pw}).json()["user_id"]
+        t2 = client.post("/auth/token", data={"username": u2, "password": pw}).json()["access_token"]
         
         h1 = {"Authorization": f"Bearer {t1}"}
         h2 = {"Authorization": f"Bearer {t2}"}

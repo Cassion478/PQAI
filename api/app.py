@@ -40,7 +40,6 @@ from retrieval.keyword_search import KeywordSearchService, KeywordRepository
 from retrieval.hybrid_search import HybridSearchService
 from retrieval.sibling_expansion import SiblingExpansionHybridSearchService
 from retrieval.reranker import Reranker
-from retrieval.cross_encoder import CrossEncoderService
 from generation.llm_service import LLMService
 from generation.context_builder import ContextBuilder
 from generation.rag_service import RAGService
@@ -79,8 +78,14 @@ async def lifespan(app: FastAPI):
                 cur.execute("SELECT 1")
 
         embedding_service = EmbeddingService()
-        cross_encoder = CrossEncoderService()
-        reranker = Reranker(cross_encoder)
+        
+        if config.reranker_enabled:
+            from retrieval.cross_encoder import CrossEncoderService
+            cross_encoder = CrossEncoderService()
+            reranker = Reranker(cross_encoder)
+        else:
+            logger.info("RERANKER_ENABLED=false. Skipping CrossEncoder initialization. Running in RRF-only mode.")
+            reranker = Reranker(None)
 
         # M6: Initialize LLM Service once
         llm_service = LLMService()

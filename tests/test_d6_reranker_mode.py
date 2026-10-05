@@ -38,3 +38,18 @@ def test_reranker_enabled_false_uses_rrf():
     assert results[0].rerank_score == 0.9
     assert results[1].chunk_id == "chunk1"
     assert results[1].rerank_score == 0.3
+import sys
+
+def test_strict_lazy_import():
+    import importlib
+    
+    # Reload the modules to start fresh
+    if 'retrieval.reranker' in sys.modules:
+        del sys.modules['retrieval.reranker']
+    if 'retrieval.cross_encoder' in sys.modules:
+        del sys.modules['retrieval.cross_encoder']
+    
+    # Importing reranker should not eagerly import cross_encoder
+    import retrieval.reranker
+    
+    assert 'retrieval.cross_encoder' not in sys.modules

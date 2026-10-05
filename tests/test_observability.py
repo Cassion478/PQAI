@@ -39,7 +39,6 @@ def _build_test_client():
     patchers = [
         patch("api.app.lifespan", _make_lifespan_noop()),
         patch("api.app.EmbeddingService", return_value=MagicMock()),
-        patch("api.app.CrossEncoderService", return_value=MagicMock()),
         patch("api.app.LLMService", return_value=MagicMock()),
     ]
     for p in patchers:

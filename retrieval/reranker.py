@@ -7,10 +7,12 @@ original retrieval signals (RRF, vector similarity, FTS rank) for metadata visib
 """
 
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, TYPE_CHECKING
 
 from .hybrid_search import HybridResult
-from .cross_encoder import CrossEncoderService
+
+if TYPE_CHECKING:
+    from .cross_encoder import CrossEncoderService
 
 
 @dataclass
@@ -40,7 +42,7 @@ class Reranker:
 
     def __init__(
         self,
-        cross_encoder_service: Optional[CrossEncoderService],
+        cross_encoder_service: Optional["CrossEncoderService"],
         max_candidates: int = 100,
     ):
         if not isinstance(max_candidates, int) or max_candidates <= 0:

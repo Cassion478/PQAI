@@ -13,7 +13,8 @@ from generation.llm_service import LLMService
 from generation.context_builder import ContextBuilder
 from retrieval.hybrid_search import HybridSearchService
 from retrieval.sibling_expansion import SiblingExpansionHybridSearchService
-from retrieval.reranker import CrossEncoderService, Reranker
+from retrieval.cross_encoder import CrossEncoderService
+from retrieval.reranker import Reranker
 from retrieval.vector_search import VectorSearchService
 from retrieval.keyword_search import KeywordSearchService
 

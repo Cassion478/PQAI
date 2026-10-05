@@ -6,7 +6,7 @@ import logging
 from contextlib import asynccontextmanager
 import time
 from fastapi import Depends
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from api.auth import create_access_token, verify_access_token, hash_password, verify_password, dummy_verify_password
 from api.schemas import UserRegisterRequest, UserLoginRequest, TokenResponse
 from fastapi import FastAPI, HTTPException, Depends, Request, BackgroundTasks, status
@@ -658,7 +658,7 @@ def register_user(request: UserRegisterRequest):
             return {"message": "User created", "id": str(new_id)}
 
 @app.post("/auth/token", response_model=TokenResponse)
-def login(request: UserLoginRequest):
+def login(request: OAuth2PasswordRequestForm = Depends()):
     pool = services.get("pool")
     if not pool:
         raise HTTPException(status_code=500, detail="Database pool not initialized")

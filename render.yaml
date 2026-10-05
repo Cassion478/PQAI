@@ -1,26 +1,26 @@
 services:
   - type: web
     name: pqai-ui
-    env: docker
+    runtime: docker
     dockerfilePath: ./Dockerfile.ui
     autoDeploy: false
     envVars:
       - key: PQAI_API_URL
-        # Uses Render's internal DNS to securely connect to the private API service
-        value: http://pqai-api:8000
+        # Uses Render's internal DNS or public URL to securely connect to API
+        value: https://pqai-api.onrender.com
 
-  - type: pserv
+  - type: web
     name: pqai-api
-    env: docker
+    runtime: docker
+    plan: free
     dockerfilePath: ./Dockerfile.api
     autoDeploy: false
-    # Optional pre-deploy command to run database migrations
-    # preDeployCommand: python -m db.migrate
+    healthCheckPath: /health
     envVars:
       - key: PORT
         value: "8000"
       - key: DATABASE_URL
-        sync: false # Requires manual entry in Render dashboard
+        sync: false # Requires manual entry to point to Supabase IPv4 connection string
       - key: JWT_SECRET_KEY
         sync: false
       - key: OPENROUTER_API_KEY

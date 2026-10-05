@@ -59,6 +59,9 @@ class AppConfig(BaseModel):
     llm_fallback_model: Optional[str] = Field(default_factory=lambda: os.getenv("LLM_FALLBACK_MODEL"))
     evaluation_strict_provider: bool = Field(default_factory=lambda: os.getenv("EVALUATION_STRICT_PROVIDER", "true").lower() == "true")
 
+    # Reranker Mode
+    reranker_enabled: bool = Field(default_factory=lambda: os.getenv("RERANKER_ENABLED", "true").lower() == "true")
+
     @field_validator("retrieval_cache_max_entries", "conversation_max_turns", "token_budget", "llm_timeout", "rrf_k", "sql_statement_timeout_ms", "sql_max_limit")
     @classmethod
     def check_positive(cls, v: int) -> int:

@@ -7,10 +7,12 @@ original retrieval signals (RRF, vector similarity, FTS rank) for metadata visib
 """
 
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, TYPE_CHECKING
 
 from .hybrid_search import HybridResult
-from .cross_encoder import CrossEncoderService
+
+if TYPE_CHECKING:
+    from .cross_encoder import CrossEncoderService
 
 
 @dataclass
@@ -40,7 +42,7 @@ class Reranker:
 
     def __init__(
         self,
-        cross_encoder_service: CrossEncoderService,
+        cross_encoder_service: Optional["CrossEncoderService"],
         max_candidates: int = 100,
     ):
         if not isinstance(max_candidates, int) or max_candidates <= 0:
@@ -58,17 +60,7 @@ class Reranker:
     ) -> List[RerankResult]:
         """
         Rerank a list of HybridResult objects using the cross-encoder and return the top_k results.
-
-        Parameters
-        ----------
-        query       The original search query string.
-        candidates  Retrieved HybridResult objects.
-        top_k       Number of results to return (1 - 100).
-
-        Returns
-        -------
-        List[RerankResult] sorted by rerank_score descending, tie-broken by
-        chunk_id ascending (deterministic).
+        If no cross-encoder is configured, passes through the RRF scores.
         """
         from utils.telemetry import get_tracer_span
 
@@ -85,11 +77,14 @@ class Reranker:
             # DoS guard: truncate before doing heavy neural inference
             candidates = candidates[: self.max_candidates]
 
-            # Extract texts for scoring
-            texts = [cand.content for cand in candidates]
-
-            # Neural inference
-            scores = self.cross_encoder_service.score_pairs(query, texts)
+            # If cross-encoder is disabled, pass through using RRF score
+            if self.cross_encoder_service is None:
+                scores = [cand.rrf_score or 0.0 for cand in candidates]
+            else:
+                # Extract texts for scoring
+                texts = [cand.content for cand in candidates]
+                # Neural inference
+                scores = self.cross_encoder_service.score_pairs(query, texts)
 
         results: List[RerankResult] = []
         for i, cand in enumerate(candidates):

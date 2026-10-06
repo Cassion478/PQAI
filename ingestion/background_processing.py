@@ -16,7 +16,8 @@ def process_document_background(
     temp_path: str, 
     tmp_dir: str, 
     owner_token: str, 
-    pool: ConnectionPool
+    pool: ConnectionPool,
+    embedding_service: Optional['EmbeddingService'] = None
 ):
     """
     F3 Asynchronous Document Processing Worker.
@@ -64,7 +65,7 @@ def process_document_background(
                 return
 
             # 2. Embedding
-            embedder = DocumentEmbeddingProcessor(conn)
+            embedder = DocumentEmbeddingProcessor(conn, embedding_service=embedding_service)
             try:
                 embedding_count = embedder.embed_document(document_id, owner_token=owner_token)
             except Exception as e:

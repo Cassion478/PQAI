@@ -815,7 +815,8 @@ def upload_personal_document(
             temp_path=path,
             tmp_dir=tmp_dir,
             owner_token=owner_token,
-            pool=pool
+            pool=pool,
+            embedding_service=services.get("embedding")
         )
         
         # Return 202 Accepted immediately

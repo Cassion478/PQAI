@@ -831,7 +831,7 @@ def upload_personal_document(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Unexpected error in upload endpoint: {e}")
+        logger.exception("Unexpected error in upload endpoint")
         # Clean up if background task was not scheduled
         if os.path.exists(path):
             os.remove(path)

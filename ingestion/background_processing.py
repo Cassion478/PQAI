@@ -43,7 +43,7 @@ def process_document_background(
             try:
                 content_hash, pages = parser.parse(temp_path)
             except Exception as e:
-                logger.error(f"PDF Parsing failed for doc {document_id}: {e}")
+                logger.exception(f"PDF Parsing failed for doc {document_id}")
                 repo.update_document_status(document_id, "FAILED", owner_token=owner_token)
                 conn.commit()
                 span.mark_failure("parsing_failed")
@@ -57,7 +57,7 @@ def process_document_background(
                 with conn.transaction():
                     repo.insert_chunks(chunks, strategy_name=chunker.strategy_name)
             except Exception as e:
-                logger.error(f"Chunk insertion failed for doc {document_id}: {e}")
+                logger.exception(f"Chunk insertion failed for doc {document_id}")
                 repo.update_document_status(document_id, "FAILED", owner_token=owner_token)
                 conn.commit()
                 span.mark_failure("chunking_failed")
@@ -68,7 +68,7 @@ def process_document_background(
             try:
                 embedding_count = embedder.embed_document(document_id, owner_token=owner_token)
             except Exception as e:
-                logger.error(f"Embedding failed for doc {document_id}: {e}")
+                logger.exception(f"Embedding failed for doc {document_id}")
                 repo.update_document_status(document_id, "FAILED", owner_token=owner_token)
                 conn.commit()
                 span.mark_failure("embedding_failed")
@@ -92,13 +92,13 @@ def process_document_background(
                     conn.commit()
                     logger.info(f"Successfully processed document {document_id} to READY state.")
             except Exception as e:
-                logger.error(f"Completeness verification crashed for doc {document_id}: {e}")
+                logger.exception(f"Completeness verification crashed for doc {document_id}")
                 repo.update_document_status(document_id, "FAILED", owner_token=owner_token)
                 conn.commit()
                 span.mark_failure("verification_crashed")
 
     except Exception as e:
-        logger.error(f"Unexpected error in background processing for doc {document_id}: {e}")
+        logger.exception(f"Unexpected error in background processing for doc {document_id}")
         span.mark_failure("unexpected_error")
         try:
             with pool.connection() as conn:
@@ -106,7 +106,7 @@ def process_document_background(
                 repo.update_document_status(document_id, "FAILED", owner_token=owner_token)
                 conn.commit()
         except Exception as inner_e:
-            logger.error(f"Failed to mark document as FAILED after crash: {inner_e}")
+            logger.exception(f"Failed to mark document as FAILED after crash")
     finally:
         cleanup_temp_files(temp_path, tmp_dir)
         span.end()

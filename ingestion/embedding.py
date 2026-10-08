@@ -12,7 +12,7 @@ class EmbeddingService:
         self.metric = "cosine" # BGE uses cosine similarity by default
         
         # Initialize model (will download weights on first run)
-        self._model = TextEmbedding(model_name=self.model_name)
+        self._model = TextEmbedding(model_name=self.model_name, threads=1)
         
         # Verify dimensionality programmatically rather than assuming
         sample_vector = next(self._model.embed(["test"]))

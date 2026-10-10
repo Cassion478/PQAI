@@ -24,6 +24,24 @@ def run_synthetic_tests():
         with conn.transaction():
             cur = conn.cursor()
             
+            print("Verifying schema initialization...")
+            cur.execute("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'categories')")
+            if not cur.fetchone()[0]:
+                print("FAIL: Schema is not initialized. Running migrations automatically...")
+                # Fallback to run migrations if the environment failed to do so
+                from db.migrate import run_migrations
+                run_migrations()
+                
+                # Re-verify
+                cur.execute("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'categories')")
+                if not cur.fetchone()[0]:
+                    raise RuntimeError("Database schema failed to initialize.")
+
+            cur.execute("SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'categories'")
+            columns = {row[0]: row[1] for row in cur.fetchall()}
+            assert columns.get('id') == 'character varying', f"Unexpected 'id' type: {columns.get('id')}"
+            assert columns.get('description') == 'text', f"Unexpected 'description' type: {columns.get('description')}"
+
             # 1. Insert Categories
             print("Testing: Inserting Categories...")
             cur.execute("INSERT INTO categories (id, description) VALUES (%s, %s)", ('cs.AI', 'Artificial Intelligence'))

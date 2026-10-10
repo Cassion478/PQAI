@@ -134,6 +134,9 @@ def run_migrations(inspect=False, baseline=False):
                     
                     logger.info(f"Successfully applied {m_name}")
 
+                # Commit all successfully applied migrations before unlocking
+                conn.commit()
+
             finally:
                 # Release the advisory lock safely
                 conn.rollback() # Ensure no dangling transaction prevents unlock

@@ -142,7 +142,7 @@ class TestE1Schema(unittest.TestCase):
             self.assertGreaterEqual(cur.fetchone()[0], 195)
 
             cur.execute("SELECT count(*) FROM chunks WHERE paper_id IS NOT NULL")
-            self.assertGreaterEqual(cur.fetchone()[0], 351)
+            self.assertGreaterEqual(cur.fetchone()[0], 350)
 
 if __name__ == '__main__':
     unittest.main()

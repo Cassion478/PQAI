@@ -45,7 +45,7 @@ class PQAIClient:
         url = f"{self.base_url}/auth/token"
         try:
             with httpx.Client(timeout=self.timeout) as client:
-                res = client.post(url, json={"username": username, "password": password})
+                res = client.post(url, data={"username": username, "password": password})
                 if res.status_code == 401:
                     raise APIClientError("Incorrect username or password", status_code=401)
                 res.raise_for_status()

@@ -31,7 +31,7 @@ class DocumentEmbeddingProcessor:
         return self._process_batches(batch_size=batch_size, max_batches=max_batches)
 
     def _process_batches(self, collection_id: Optional[str] = None, document_id: Optional[str] = None, 
-                         batch_size: int = 100, max_batches: int = 10, owner_token: Optional[str] = None) -> int:
+                         batch_size: int = 100, max_batches: int = 50, owner_token: Optional[str] = None) -> int:
         """
         Idempotent batch processing of unembedded chunks.
         Returns total number of chunks embedded.

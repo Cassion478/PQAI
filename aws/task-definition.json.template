@@ -54,6 +54,35 @@
           "awslogs-stream-prefix": "ecs"
         }
       }
+    },
+    {
+      "name": "ngrok",
+      "image": "ngrok/ngrok:latest",
+      "cpu": 0,
+      "memory": 256,
+      "portMappings": [],
+      "essential": true,
+      "command": [
+        "http",
+        "http://localhost:8000",
+        "--url=YOUR_NGROK_DOMAIN"
+      ],
+      "environment": [],
+      "secrets": [
+        {
+          "name": "NGROK_AUTHTOKEN",
+          "valueFrom": "arn:aws:ssm:REGION:ACCOUNT_ID:parameter/pqai/NGROK_AUTHTOKEN"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/pqai-api",
+          "awslogs-create-group": "true",
+          "awslogs-region": "REGION",
+          "awslogs-stream-prefix": "ngrok"
+        }
+      }
     }
   ]
 }

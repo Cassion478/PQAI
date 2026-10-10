@@ -54,6 +54,18 @@ def verify_migration_schema(cur, migration_name):
             return False
     return True
 
+def get_readonly_conn_info():
+    load_dotenv()
+    ro_database_url = os.getenv("READONLY_DATABASE_URL")
+    if ro_database_url:
+        return ro_database_url
+    
+    # Fallback to standard connection but we'll enforce READ ONLY at the session level
+    return get_conn_info()
+
+def get_readonly_connection():
+    return psycopg.connect(get_readonly_conn_info())
+
 def run_migrations(inspect=False, baseline=False):
     conn = get_connection()
     lock_id = 42424242 # Advisory lock identifier

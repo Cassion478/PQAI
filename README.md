@@ -430,7 +430,21 @@ python -m uvicorn api.app:app --host 127.0.0.1 --port 8000
 - The E8 personal evaluation framework possesses static/mock evaluator limitations.
 
 ## 34. Production Deployment Readiness ⭐
-PQAI 2.0 is currently verified as a local development build. **Production deployment and infrastructure hardening are separate next steps.**
+PQAI 2.0 has a verified AWS ECS Fargate on-demand deployment for evaluations.
+
+### AWS ECS Fargate On-Demand Demo
+To demonstrate the full API securely while avoiding 24/7 Fargate costs:
+1. Ensure the Streamlit frontend is running.
+2. In ssm-policy.json, replace ACCOUNT_ID with your AWS Account ID, and apply the IAM roles.
+3. The AWS ECS task uses an `ngrok` sidecar container to tunnel `localhost:8000` to a static ngrok domain, which Streamlit connects to.
+4. Start the backend: Run `.\run-task.ps1` to spin up a single Fargate task (Charges apply for 2-vCPU/4GB Fargate compute and public IPv4 allocation while running).
+5. The ngrok URL will become active within ~60 seconds.
+6. When the evaluation is finished, **STOP THE TASK** to prevent budget drain:
+   `aws ecs stop-task --cluster pqai-cluster --task <task_arn>`
+
+**Limitations of this deployment:**
+- The ngrok tunnel is temporary. When the task is stopped, the Streamlit frontend will fail to connect.
+- No permanent Application Load Balancer is provisioned (to avoid fixed hourly infrastructure costs).
 
 Before production deployment, the following work remains:
 - Production PostgreSQL/pgvector hosting

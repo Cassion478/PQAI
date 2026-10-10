@@ -51,3 +51,11 @@ logs/
 # OS Files
 .DS_Store
 Thumbs.db
+
+# AWS Temporary deployment files
+task-def*.json
+task_arn.txt
+
+# Migration exports
+
+export/
